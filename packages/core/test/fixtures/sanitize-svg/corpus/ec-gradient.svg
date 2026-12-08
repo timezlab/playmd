@@ -1,0 +1,38 @@
+<svg width="480" height="300" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" baseProfile="full" viewBox="0 0 480 300">
+<rect width="480" height="300" x="0" y="0" fill="none"></rect>
+<path d="M72 220.5L432 220.5" fill="none" pointer-events="visible" stroke="#dbdee4" class="zr3-cls-10"></path>
+<path d="M72 189.5L432 189.5" fill="none" pointer-events="visible" stroke="#dbdee4" class="zr3-cls-10"></path>
+<path d="M72 158.5L432 158.5" fill="none" pointer-events="visible" stroke="#dbdee4" class="zr3-cls-10"></path>
+<path d="M72 127.5L432 127.5" fill="none" pointer-events="visible" stroke="#dbdee4" class="zr3-cls-10"></path>
+<path d="M72 96.5L432 96.5" fill="none" pointer-events="visible" stroke="#dbdee4" class="zr3-cls-10"></path>
+<path d="M72 65.5L432 65.5" fill="none" pointer-events="visible" stroke="#dbdee4" class="zr3-cls-10"></path>
+<path d="M72 220.5L432 220.5" fill="none" pointer-events="visible" stroke="#54555a" stroke-linecap="round" class="zr3-cls-10"></path>
+<text dominant-baseline="central" text-anchor="end" style="font-size:12px;font-family:sans-serif;" transform="translate(64 220)" fill="#54555a">0</text>
+<text dominant-baseline="central" text-anchor="end" style="font-size:12px;font-family:sans-serif;" transform="translate(64 189)" fill="#54555a">1</text>
+<text dominant-baseline="central" text-anchor="end" style="font-size:12px;font-family:sans-serif;" transform="translate(64 158)" fill="#54555a">2</text>
+<text dominant-baseline="central" text-anchor="end" style="font-size:12px;font-family:sans-serif;" transform="translate(64 127)" fill="#54555a">3</text>
+<text dominant-baseline="central" text-anchor="end" style="font-size:12px;font-family:sans-serif;" transform="translate(64 96)" fill="#54555a">4</text>
+<text dominant-baseline="central" text-anchor="end" style="font-size:12px;font-family:sans-serif;" transform="translate(64 65)" fill="#54555a">5</text>
+<text dominant-baseline="central" text-anchor="middle" style="font-size:12px;font-family:sans-serif;" y="6" transform="translate(162 228)" fill="#54555a">a</text>
+<text dominant-baseline="central" text-anchor="middle" style="font-size:12px;font-family:sans-serif;" y="6" transform="translate(342 228)" fill="#54555a">b</text>
+<path d="M99.9 220l124.2 0l0 -93l-124.2 0Z" fill="url(#zr3-g0)" ecmeta_series_index="0" ecmeta_data_index="0" ecmeta_ssr_type="chart" class="zr3-cls-11"></path>
+<path d="M279.9 220l124.2 0l0 -155l-124.2 0Z" fill="url(#zr3-g0)" ecmeta_series_index="0" ecmeta_data_index="1" ecmeta_ssr_type="chart" class="zr3-cls-11"></path>
+<defs >
+<linearGradient gradientUnits="objectBoundingBox" x1="0" y1="0" x2="0" y2="1" id="zr3-g0">
+<stop offset="0%" stop-color="#f00"></stop>
+<stop offset="100%" stop-color="#00f"></stop>
+</linearGradient>
+</defs>
+<style ><![CDATA[
+.zr3-cls-10:hover {
+pointer-events:none;
+}
+.zr3-cls-11:hover {
+cursor:pointer;
+fill:[object Object];
+}
+
+]]>
+
+</style>
+</svg>
