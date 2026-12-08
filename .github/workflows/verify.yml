@@ -1,0 +1,46 @@
+# Runs `pnpm verify` and `pnpm build` on every push to main and every pull request.
+# Actions are pinned to a commit SHA (supply chain, .claude/rules/common/security.md); the
+# comment names the release. Change a pin only after reading that release's diff.
+name: verify
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# The job only reads the repository. Nothing here needs a token with write access.
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # With no `version`, this reads "packageManager" in package.json, so the pnpm that
+      # CI runs is the one the lockfile was made with.
+      - name: Install pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Install Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint, typecheck and test
+        run: pnpm verify
+
+      - name: Build
+        run: pnpm build
