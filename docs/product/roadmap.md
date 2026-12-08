@@ -62,12 +62,15 @@ changes them.
 
 ## S1: repo gates, `core`, `react`
 
-**Status (2026-12-08):** the gates are done and `pnpm verify` is green locally:
-Biome, `tsc` 7, vitest, and a test that proves rule 1 (no React, no DOM, no
-`node:` import in `packages/core/src`). Not done: CI, which needs the GitHub
-remote; `core` code; `react`; the react-markdown port. The lockfile of the gates
-(96 entries) has no OSV advisory and no package that needs a build script
-[verified]; `osv-scanner` is not installed, so the check queried the OSV API.
+**Status (2026-12-08):** the gates are done, and `pnpm verify` is green locally
+and in CI: Biome, `tsc` 7, vitest, and a test that proves rule 1 (no React, no
+DOM, no `node:` import in `packages/core/src`). CI is
+`.github/workflows/verify.yml` on `timezlab/playmd`; a pull request that imports
+React in `core` made it fail at the lint step, and a push to `main` made it pass
+[verified]. Not done: `core` code; `react`; the react-markdown port; a branch
+rule that blocks merging when CI is red. The lockfile of the gates (96 entries)
+has no OSV advisory and no package that needs a build script [verified];
+`osv-scanner` is not installed, so the check queried the OSV API.
 
 Gates first: formatter, linter (`noRestrictedImports` per directory),
 type-checker, test runner, `pnpm verify`. Then `core` (pipeline, `Plugin`,
