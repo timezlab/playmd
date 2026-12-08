@@ -1,0 +1,9 @@
+Copied from timezlab/vibe @ 5d10c7e on 2026-12-08 (copy, not symlink).
+5d10c7e is on the vibe branch feat/communication-harness (in sync with origin, not merged to main); a SHA changes if the branch is rebased or squashed. See docs/tech-debt.md.
+skills: research tdd coding-style debugging git-workflow docs-architect security-audit prompt-guru explaining reporting giving-feedback tutoring, each with its evals/ folder and MAINTENANCE.md
+rules: common typescript python (python because the hooks are Python; the shell pack is not copied: the only shell file is the 5-line hooks/run-python.sh)
+agents: research/{web-researcher,fact-checker,code-researcher,academic-researcher} debugging/root-cause-analyst security/security-reviewer
+hooks: security/{block-dangerous-commands,dependency-gate,protect-secrets}.py via hooks/run-python.sh, wired in .claude/settings.json (hooks/security/README.md is vibe's)
+not copied: skills brainstorming parallel-agents evolve instinct-review; hooks/learned; .specify (Spec Kit, see AGENTS.md)
+known dead link: skills/security-audit/MAINTENANCE.md points to vibe's docs/decisions/0008-adopt-a-layered-security-harness.md, which is not in this repo; the other "url" and AGENTS.md matches in a link check are example text
+change a shared rule, skill, agent or hook in vibe first, then copy it here and update this file

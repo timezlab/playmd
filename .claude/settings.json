@@ -1,0 +1,19 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          { "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR/hooks/run-python.sh\" \"$CLAUDE_PROJECT_DIR/hooks/security/block-dangerous-commands.py\"" },
+          { "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR/hooks/run-python.sh\" \"$CLAUDE_PROJECT_DIR/hooks/security/dependency-gate.py\"" }
+        ]
+      },
+      {
+        "matcher": "Read|Edit|Write|NotebookEdit",
+        "hooks": [
+          { "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR/hooks/run-python.sh\" \"$CLAUDE_PROJECT_DIR/hooks/security/protect-secrets.py\"" }
+        ]
+      }
+    ]
+  }
+}
