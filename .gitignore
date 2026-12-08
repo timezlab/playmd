@@ -1,0 +1,19 @@
+# Dependencies and build output
+node_modules/
+dist/
+.next/
+*.tsbuildinfo
+coverage/
+__pycache__/
+.venv/
+
+# Per-machine editor and agent state
+.claude/settings.local.json
+
+# OS noise
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Reference clones for reading (never vendored into this repo)
+refs/

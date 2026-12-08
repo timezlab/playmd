@@ -1,0 +1,6 @@
+{
+	"name": "playmd-monorepo",
+	"private": true,
+	"description": "Workspace root of playmd. Nothing is published from here.",
+	"type": "module"
+}

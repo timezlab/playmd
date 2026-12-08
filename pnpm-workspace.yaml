@@ -1,0 +1,9 @@
+# Supply-chain floor (.claude/rules/common/security.md): never install a
+# version younger than a day, and let only packages that need a native
+# download run install scripts. It sits here before the first install on
+# purpose; add to allowBuilds one package at a time, each with its reason.
+packages:
+  - packages/*
+  - services/*
+  - apps/*
+minimumReleaseAge: 1440
