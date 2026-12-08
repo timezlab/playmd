@@ -5,9 +5,9 @@ interactive and executable blocks (charts, sliders, Python and C cells,
 step-by-step players). One engine for documents and for chat, on Next.js (RSC)
 and Electron. Docs map: `docs/index.md`.
 
-**Status (2026-12-08): docs and harness only. No package exists yet.** S1
-creates the first one (`docs/product/roadmap.md`). `ARCHITECTURE.md` and
-`docs/reference/` describe the intended shape, not shipped code.
+**Status (2026-12-08): docs, harness and the S1 gates. `packages/core` exists
+but holds no pipeline code yet** (`docs/product/roadmap.md`). `ARCHITECTURE.md`
+and `docs/reference/` describe the intended shape, not shipped code.
 
 | Before you... | Read |
 |---|---|
@@ -23,8 +23,9 @@ creates the first one (`docs/product/roadmap.md`). `ARCHITECTURE.md` and
 ## Stack
 
 TypeScript (`strict`), pnpm workspace, Biome, vitest, unified/remark/rehype,
-zod; Next.js for `apps/docs`. None is installed yet: S1 sets up the formatter,
-linter and type-checker first, before any package code.
+zod; Next.js for `apps/docs`. Installed so far: TypeScript, Biome and vitest
+(the lockfile pins them). The rest arrive with the slice that first needs them,
+each after the supply-chain checks in `.claude/rules/common/security.md`.
 
 ## Rules that hold in every slice
 
@@ -79,8 +80,21 @@ exception. Write the label by itself, after the source it grades:
 
 ## Commands
 
-None yet. S1 fills this section with `pnpm verify` (lint, typecheck, tests)
-and `pnpm build`. Until then there is nothing to run.
+| Command | Does |
+|---|---|
+| `pnpm verify` | lint, then typecheck, then tests. Run it before you call work done. |
+| `pnpm lint` | `biome check .`: formatting, lint rules and import order, no writes |
+| `pnpm format` | `biome check --write .`: the same, and fixes what it can |
+| `pnpm typecheck` | `tsc` in every package, tests included |
+| `pnpm test` | `vitest run` |
+| `pnpm build` | `tsc` in every package that has a build script |
+
+Biome ignores `docs/`, `.claude/`, `hooks/` and every `fixtures` folder. The
+test `packages/core/test/gates.test.ts` writes probe files into a `scratch-*`
+folder inside `packages/core` and runs Biome and `tsc` on them, to prove that
+rule 1 holds. Do not run it at the same time as `pnpm lint` or `pnpm build`. Do
+not add `scratch-*` to `.gitignore`: Biome reads that file and would skip the
+probes.
 
 ## Committing
 

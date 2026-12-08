@@ -1,0 +1,109 @@
+{
+	"$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+	"vcs": {
+		"enabled": true,
+		"clientKind": "git",
+		"useIgnoreFile": true
+	},
+	"files": {
+		"includes": [
+			"package.json",
+			"biome.json",
+			"tsconfig.base.json",
+			"vitest.config.ts",
+			"packages/**",
+			"services/**",
+			"apps/**",
+			"!**/fixtures",
+			"!**/dist",
+			"!**/.next"
+		]
+	},
+	"formatter": {
+		"indentStyle": "tab",
+		"lineWidth": 100
+	},
+	"linter": {
+		"rules": {
+			"preset": "recommended",
+			"style": {
+				"noDefaultExport": "error",
+				"noNonNullAssertion": "error",
+				"useFilenamingConvention": {
+					"level": "error",
+					"options": {
+						"filenameCases": ["kebab-case"]
+					}
+				}
+			},
+			"suspicious": {
+				"noExplicitAny": "error"
+			},
+			"nursery": {
+				"noFloatingPromises": "error"
+			}
+		}
+	},
+	"overrides": [
+		{
+			"includes": ["**/*.config.ts"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noDefaultExport": "off"
+					}
+				}
+			}
+		},
+		{
+			"includes": ["packages/core/**"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"paths": {
+									"react": "packages/core has no React (rule 1 in AGENTS.md). Put it in packages/react."
+								},
+								"patterns": [
+									{
+										"group": ["react/*", "react-dom", "react-dom/*"],
+										"message": "packages/core has no React (rule 1 in AGENTS.md). Put it in packages/react."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": ["packages/core/src/**"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"paths": {
+									"react": "packages/core has no React (rule 1 in AGENTS.md). Put it in packages/react."
+								},
+								"patterns": [
+									{
+										"group": ["react/*", "react-dom", "react-dom/*"],
+										"message": "packages/core has no React (rule 1 in AGENTS.md). Put it in packages/react."
+									},
+									{
+										"group": ["node:*"],
+										"message": "packages/core runs on a server, in a browser and in Electron (ADR 0008). A node: import breaks the browser."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		}
+	]
+}

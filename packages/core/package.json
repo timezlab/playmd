@@ -1,0 +1,21 @@
+{
+	"name": "@playmd/core",
+	"version": "0.0.0",
+	"private": true,
+	"description": "The markdown pipeline: stages 0 to 4 and the sanitizer. No DOM and no React.",
+	"type": "module",
+	"sideEffects": false,
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		}
+	},
+	"files": [
+		"dist"
+	],
+	"scripts": {
+		"build": "tsc -p tsconfig.json",
+		"typecheck": "tsc -p tsconfig.test.json"
+	}
+}

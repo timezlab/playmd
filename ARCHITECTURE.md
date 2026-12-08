@@ -1,6 +1,6 @@
 # Architecture
 
-**Intended shape, 2026-12-08. No package exists yet.** Each slice in the
+**Intended shape, 2026-12-08. Only the S1 gates and an empty `packages/core` exist.** Each slice in the
 [roadmap](docs/product/roadmap.md) makes part of this real; when code and this
 page disagree, the code is right and this page is the bug.
 

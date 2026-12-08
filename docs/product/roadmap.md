@@ -1,6 +1,6 @@
 # Roadmap
 
-**Status:** planned. **Last updated:** 2026-12-08. No slice has started.
+**Status:** in progress. **Last updated:** 2026-12-08. S0 is answered in part; S1 has its gates.
 
 Eleven slices. A slice is done when its "Done when" lines are observable, not
 when the code is written. Slices run in order except where the dependency
@@ -61,6 +61,13 @@ changes them.
 [playmd](playmd.md) depends on an unanswered spike question.
 
 ## S1: repo gates, `core`, `react`
+
+**Status (2026-12-08):** the gates are done and `pnpm verify` is green locally:
+Biome, `tsc` 7, vitest, and a test that proves rule 1 (no React, no DOM, no
+`node:` import in `packages/core/src`). Not done: CI, which needs the GitHub
+remote; `core` code; `react`; the react-markdown port. The lockfile of the gates
+(96 entries) has no OSV advisory and no package that needs a build script
+[verified]; `osv-scanner` is not installed, so the check queried the OSV API.
 
 Gates first: formatter, linter (`noRestrictedImports` per directory),
 type-checker, test runner, `pnpm verify`. Then `core` (pipeline, `Plugin`,
