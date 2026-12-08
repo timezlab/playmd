@@ -1,0 +1,104 @@
+# playmd
+
+Plugin-based markdown renderer: a drop-in for react-markdown that adds visual,
+interactive and executable blocks (charts, sliders, Python and C cells,
+step-by-step players). One engine for documents and for chat, on Next.js (RSC)
+and Electron. Docs map: `docs/index.md`.
+
+**Status (2026-12-08): docs and harness only. No package exists yet.** S1
+creates the first one (`docs/product/roadmap.md`). `ARCHITECTURE.md` and
+`docs/reference/` describe the intended shape, not shipped code.
+
+| Before you... | Read |
+|---|---|
+| Add a package, or change the dependency direction | `ARCHITECTURE.md` |
+| Start or scope a slice | `docs/product/roadmap.md` |
+| Add or change a block's syntax | `docs/reference/block-format.md`, then ADR 0007 |
+| Touch code execution, the sandbox, kernels or the auto-run policy | `docs/reference/execution-model.md`, then ADRs 0004 and 0005 |
+| Change the `<Markdown>` props or the plugin shape | ADR 0002 |
+| Compare with react-markdown, Streamdown or MDX | `docs/reference/prior-art.md` |
+| Revisit a settled choice | `docs/decisions/` (ADRs: append-only, supersede, never rewrite) |
+
+## Stack
+
+TypeScript (`strict`), pnpm workspace, Biome, vitest, unified/remark/rehype,
+zod; Next.js for `apps/docs`. None is installed yet: S1 sets up the formatter,
+linter and type-checker first, before any package code.
+
+## Rules that hold in every slice
+
+1. `packages/core` has no DOM and no React: `lib: ["es2024"]` in its
+   tsconfig, and Biome `noRestrictedImports` set to error for that directory.
+2. Text from a document never reaches `eval`, `new Function`, `innerHTML`, or a
+   shell string. Expressions go through the interpreter (ADR 0003). Widgets and
+   code run only in the sandbox or a kernel (ADR 0004).
+3. Nothing executes, and no engine draws, from a block that is still
+   incomplete: not until its fence is closed and the stream is done.
+4. `run=auto` on a block is a request. Only `decideRun` in
+   `packages/kernel/src/policy.ts` decides (ADR 0004). No code path starts a
+   cell without it.
+5. The exec service never runs inside the Next.js process. Do not expose it to
+   the internet before the adversarial test suite and a `security-audit`
+   review of S6 are done.
+6. Reader state (parameter values) lives in memory or the URL hash. Never write
+   it into the document.
+7. Code copied or ported from another project keeps its license header, and the
+   project is listed in `docs/reference/prior-art.md` under Reused code.
+8. playmd is a neutral shared library (ADR 0006). The spec defines behaviour,
+   not any one app. A consumer adapts through plugins and `remarkPlugins`. No
+   package depends on a consumer's editor or names a consumer app. Server and
+   client both work. No slice's "Done when" depends on a consumer's tests.
+
+## Language
+
+- Reply to the user in Vietnamese. Technical terms, identifiers, commands and
+  code stay in English.
+- Keep one pair of address forms through a reply: "tôi" for yourself, "bạn"
+  for the user.
+- Docs, code, comments and commit messages are in English: the repo is meant
+  to be public.
+
+## Evidence labels
+
+Where a doc or a reply cites a source, say how far it was checked with one of
+these three labels and no other, so the same level always has the same name:
+
+| Label | Meaning |
+|---|---|
+| `[verified]` | Primary source read: full text, abstract, or the source code itself |
+| `[single source]` | One source only, a preprint, or only part of it seen, such as an excerpt or the contents page |
+| `[unverified]` | From memory or an unverified list, not compared with a source |
+
+Read the whole page before you cite it. When a tool gave you only an excerpt,
+the label is `[single source]`: the part you did not see may hold the
+exception. Write the label by itself, after the source it grades:
+`react-markdown 10.1.0 [verified]`. Put nothing else inside the brackets.
+
+## Commands
+
+None yet. S1 fills this section with `pnpm verify` (lint, typecheck, tests)
+and `pnpm build`. Until then there is nothing to run.
+
+## Committing
+
+- Branch `main`. Conventional commits: `feat(core): ...`, `docs: ...`. Commit
+  only when asked; follow `.claude/skills/git-workflow`.
+- Creating the GitHub remote, pushing, and creating the npm org `playmd` are
+  the user's actions. Ask first.
+
+## Harness
+
+`.claude/rules/`, `.claude/skills/`, `.claude/agents/` and `hooks/` are copies
+from timezlab/vibe; `.claude/vibe-source.txt` records the version. Change a
+shared rule, skill, agent or hook in vibe first, then copy it here. Three
+hooks in `hooks/security/` block dangerous shell commands, unvetted installs
+and reads or writes of secret files; `.claude/settings.json` wires them.
+
+Spec Kit is not installed. Add it with the first slice that has three or more
+tasks (`.claude/skills/docs-architect/references/speckit.md`).
+
+Claude Code loads the rules and skills itself. Any other agent: read
+`.claude/rules/common/*.md` once at the start of a session, read the pack for
+the language you are about to edit (`.claude/rules/typescript/`,
+`.claude/rules/python/`: the hooks are Python), and open a skill when its task
+comes up.

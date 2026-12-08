@@ -1,0 +1,50 @@
+# Docs map
+
+Navigation only. Entry points: [README](../README.md) for people,
+[AGENTS.md](../AGENTS.md) for agents, [ARCHITECTURE.md](../ARCHITECTURE.md) for
+the package map.
+
+## Product
+
+- [playmd](product/playmd.md): problem, goals, non-goals, success metrics,
+  open questions.
+- [roadmap](product/roadmap.md): slices S0 to S10, each with an observable
+  done condition.
+
+## Decisions
+
+Append-only. A reversed decision gets a new ADR and a forward link, never an
+edit.
+
+- [0001](decisions/0001-own-monorepo-named-playmd.md): its own monorepo, named
+  playmd (accepted).
+- [0002](decisions/0002-unified-core-react-markdown-compatible.md): unified
+  core, react-markdown-compatible props, `marked` only as block splitter
+  (proposed).
+- [0003](decisions/0003-params-and-expressions-not-code.md): interactivity is
+  parameters and expressions, not code (proposed).
+- [0004](decisions/0004-sandboxed-code-and-host-trust-policy.md): sandboxed
+  code, and a host policy that decides what auto-runs (proposed).
+- [0005](decisions/0005-jupyter-messages-and-exec-service.md): Jupyter-shaped
+  messages, one `Kernel` interface, an exec service over isolation providers
+  (proposed).
+- [0006](decisions/0006-neutral-shared-library-consumers-adapt.md): a neutral
+  shared library: standards first, consumers adapt, server and client both
+  supported (accepted).
+- [0007](decisions/0007-pandoc-attribute-syntax-for-containers-spans-highlight.md):
+  Pandoc's attribute syntax for containers, spans and highlight (accepted).
+
+## Reference
+
+- [prior-art](reference/prior-art.md): react-markdown, Streamdown, MDX,
+  remark-directive, Thebe, Quarto, A2UI and others: what playmd takes and
+  leaves, with evidence labels.
+- [block-format](reference/block-format.md): proposed syntax for every block
+  and the expression language.
+- [execution-model](reference/execution-model.md): backends, the `Kernel`
+  interface, message and MIME allowlist, the widget bridge, the frame
+  protocol, the exec service.
+
+## Other
+
+- [tech-debt](tech-debt.md): known gaps left on purpose.

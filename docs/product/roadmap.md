@@ -1,0 +1,209 @@
+# Roadmap
+
+**Status:** planned. **Last updated:** 2026-12-08. No slice has started.
+
+Eleven slices. A slice is done when its "Done when" lines are observable, not
+when the code is written. Slices run in order except where the dependency
+column says otherwise.
+
+| Slice | Goal | Needs |
+|---|---|---|
+| S0 | Spike: answer ten questions before building | none |
+| S1 | Repo gates, `core`, `react`, react-markdown parity | S0 |
+| S2 | Streaming | S1 |
+| S3 | Visual plugins, server posters, a fixture for every block | S2 |
+| S4 | Parameters, expressions, bindings, compare | S3 |
+| S5 | Sandbox, widgets, Pyodide, run policy, consent UI | S4 |
+| S6 | Exec service, kernel client, isolation providers | S5 |
+| S7 | Editor, notebook, step player | S6 for real kernels; the player UI can start on Pyodide |
+| S8 | Directive registry and the MDX bridge | S3 |
+| S9 | Chat integration and an MCP App | S2, S5 |
+| S10 | Publish, docs site, migration guides, adapters | all |
+
+Migrating a consumer such as the learning app is a separate task after S3. It
+is not part of any slice's "Done when"
+([ADR 0006](../decisions/0006-neutral-shared-library-consumers-adapt.md)).
+
+## S0: spike
+
+No product code. Each question gets an answer with an evidence label, written
+to `docs/reference/spike-s0.md`, and the ADRs are amended where an answer
+changes them.
+
+1. Does a sandboxed iframe (`allow-scripts`, no `allow-same-origin`) with the
+   intended CSP work in Electron, including Pyodide and `new Function` inside
+   it?
+2. Does an iframe given `srcdoc` inherit the parent's CSP, or can it have its
+   own?
+3. Does an iframe work on a page of the 3D open book in the learning app?
+4. Does D2 run in a browser worker?
+5. What do MCP Apps require of a host and a widget? Which Jupyter client do we
+   use: Thebe, `@jupyterlab/services`, or a thin client of our own?
+6. `remend` 1.5.1 is Apache-2.0 [verified]. Is its API enough as a dependency,
+   and does it leave `:::` containers alone?
+7. Which isolation provider for S6? Run a C hello-world and a Python cell
+   through a local `bwrap` runner, E2B and Vercel Sandbox, and compare. Read
+   learning's `src/app/main/agents/jail/jail.ts` first.
+8. Do Shiki, D2, Graphviz, ECharts and KaTeX render in a Next.js Server
+   Component?
+9. License, OSV advisories and release age of every package that S1 to S4 will
+   install, including `remark-highlight-mark` for `==` and
+   `micromark-extension-directive` as the base of the parser in question 10.
+10. Can one micromark extension, started from `micromark-extension-directive`
+    4.0.0 (MIT), parse fenced divs and bracketed spans, and does it work with
+    `remend` and the block splitter, including nested divs and a div that is
+    never closed? ([ADR 0007](../decisions/0007-pandoc-attribute-syntax-for-containers-spans-highlight.md))
+
+**Done when:** all ten are answered, and no open question in
+[playmd](playmd.md) depends on an unanswered spike question.
+
+## S1: repo gates, `core`, `react`
+
+Gates first: formatter, linter (`noRestrictedImports` per directory),
+type-checker, test runner, `pnpm verify`. Then `core` (pipeline, `Plugin`,
+`BlockKind`) and `react` (`<Markdown>` with react-markdown's props).
+
+**Done when:**
+
+- `pnpm verify` is green in CI and locally, and `AGENTS.md` lists the real
+  commands.
+- react-markdown's MIT test suite is ported (`test.jsx` at commit `f9ca66e`
+  has 91 lines containing `test(` [verified]; the real count of cases is set
+  when the port starts) and passes, with every intentional difference listed in
+  `docs/reference/`.
+- `core` builds with `lib: ["es2024"]` and a lint rule that fails on a `react`
+  or DOM import.
+
+## S2: streaming
+
+`remend` for the open block, a block splitter on `marked`'s lexer that knows
+fenced divs, the micromark extension for fenced divs and bracketed spans
+([ADR 0007](../decisions/0007-pandoc-attribute-syntax-for-containers-spans-highlight.md)),
+per-block memo, the `isIncomplete` signal.
+
+**Done when:**
+
+- A test splits a document containing a fence, a `:::` container and a table
+  at every character; no partial output throws.
+- A render-counter test shows that appending text re-renders only the last
+  block.
+- Nothing calls `execute` or draws an engine while `isStreaming` is true.
+- Plain markdown that contains `:::` lines, `[x]{.y}` and `==x==` renders
+  unchanged when no plugin switches the extension on.
+
+## S3: visual plugins, posters, a fixture for every block
+
+Build the D2, Mermaid, Graphviz, ECharts, KaTeX, columns and ink plugins from
+the spec in [block-format](../reference/block-format.md), starting from the
+code in the learning app where that helps. Posters are drawn through
+`RenderHost`; `@playmd/next` wires the server host into Server Components
+([ADR 0006](../decisions/0006-neutral-shared-library-consumers-adapt.md)).
+Migrating learning to these packages is a separate task, not part of this
+slice.
+
+**Done when:**
+
+- `apps/docs` renders one document with every visual block, and the HTML
+  that arrives before hydration already contains the posters.
+- The same fixture document renders to the same blocks through a server host
+  and through a browser host. The fixtures are written in this repo.
+- The bundle test for goal 2 in [playmd](playmd.md) passes.
+
+## S4: parameters and expressions
+
+`params`, `data`, `metric`, `table`, `chart` bindings, the expression
+interpreter, bind modes (`live`, `commit`), `compare`, a "latest wins" cache
+for slow redraws, state in memory and the URL hash.
+
+**Done when:**
+
+- The kinetic-energy example in the [README](../../README.md) works: dragging
+  `speed` updates the metric, shows the baseline as a ghost with the
+  difference, and a reload from the URL hash restores the values.
+- The adversarial suite passes: no access to `constructor`, `__proto__` or
+  globals; a loop-shaped expression stops at the step budget; an oversized
+  array stops at the array cap.
+- First task of the slice, before writing the interpreter: a one-page
+  comparison with an existing expression language ([ADR 0003](../decisions/0003-params-and-expressions-not-code.md)).
+
+## S5: sandbox, widgets, Pyodide, policy
+
+`@playmd/sandbox`, `plugin-widget`, Pyodide in a sandbox, `decideRun`, the
+one-time consent UI for agent-written documents.
+
+**Done when:**
+
+- Adversarial widgets (a `fetch`, a read of `parent.document`, navigating
+  `top`, a `while(true)`) all fail or are killed by the watchdog.
+- A table-driven test covers every cell of the policy matrix in
+  [ADR 0004](../decisions/0004-sandboxed-code-and-host-trust-policy.md).
+- A `python {run=auto}` cell in an author document runs on open and draws its
+  output; the same cell in an anonymous document waits for a click.
+
+## S6: exec service, kernel client, providers
+
+`services/exec`, the `gateway` and `runner` backends, one provider adapter
+(chosen in S0), signed tokens, limits.
+
+> **Warning:** do not expose `services/exec` to the internet until the
+> adversarial suite below passes and a `security-audit` review is recorded.
+> Until then it listens on localhost only.
+
+**Done when:**
+
+- A C program and a Python cell run through the service on the chosen
+  provider and return `stream`, `display_data` and `error` messages.
+- The suite passes: fork bomb, memory exhaustion, output flood, outbound
+  network attempt, reading another session's files, running past the time cap.
+- The review is written down and its findings are closed or listed in
+  [tech-debt](../tech-debt.md).
+
+## S7: editor, notebook, step player
+
+CodeMirror 6 loaded lazily, `::: {.notebook}` sessions, `.ipynb` import later, the
+frame protocol and player.
+
+**Done when:**
+
+- A bubble sort in C prints frames, and the player shows the array with a
+  scrubber, play and speed, highlighting the source line of each frame.
+- A `::: {.notebook kernel=python3}` session keeps state between cells.
+- CodeMirror is absent from the initial bundle (the bundle test fails if it
+  appears).
+
+## S8: directive registry and the MDX bridge
+
+`plugin-directives` with a registry of components, each with a zod schema for
+its props. A fenced div or span whose first class names a registered component
+renders it ([ADR 0007](../decisions/0007-pandoc-attribute-syntax-for-containers-spans-highlight.md));
+remark-directive's `::name` and `:name[]` forms are added only if this slice
+needs them. Blocks also exported as React components for MDX users.
+
+**Done when:**
+
+- A directive with invalid props renders an error box naming the prop, and
+  does not crash the page.
+- One MDX file in `apps/docs` uses a playmd block as a React component.
+
+## S9: chat and an MCP App
+
+A streaming chat demo in `apps/docs`, the prompt form of the block spec for
+agents, and a wrapper that serves a playmd document as an MCP App (spec read
+in S0).
+
+**Done when:**
+
+- The chat demo streams a document with a slider and a Python cell; the slider
+  works as soon as its fence closes, and the cell does not run until the
+  stream is done and the policy allows it.
+- The MCP App renders the same document in a host that supports MCP Apps.
+
+## S10: publish
+
+**Done when:**
+
+- Packages are published under `@playmd`, and the license and repo visibility
+  are decided and recorded in an ADR.
+- The docs site is live, with migration guides from react-markdown and
+  Streamdown.
+- The adapters `fromStreamdown` and `fromMarkdownUi` exist and are tested.
