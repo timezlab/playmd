@@ -47,9 +47,15 @@ interface Kernel {
 ```
 
 The five message types are the subset of the Jupyter messaging protocol that a
-renderer needs, version 5.x [unverified: confirm the version and field names
-in S0 question 5]. Every backend, including `pyodide` and `runner`, produces
-this stream, so the UI has one code path.
+renderer needs; the current version of that protocol is 5.5
+[single source] ([spike S0](spike-s0.md), question 5). The sketch above does
+not use Jupyter's field names. In 5.5 the status field is `execution_state`,
+the error fields are `ename`, `evalue` and `traceback`, and the result counter
+is `execution_count`. Decided 2026-12-08
+([ADR 0005](../decisions/0005-jupyter-messages-and-exec-service.md)): the sketch
+keeps its own names, and one function in the `gateway` backend unwraps
+Jupyter's envelope and renames the fields. Every backend, including `pyodide` and
+`runner`, produces this stream, so the UI has one code path.
 
 ## What an output may be
 
@@ -139,7 +145,7 @@ holds the boundary.
 
 | Provider | Use | Status |
 |---|---|---|
-| local `bwrap` sandbox | development and Electron. The learning repo has a precedent in `src/app/main/agents/jail/jail.ts` [unverified: not read yet] | S0 question 7 |
+| local `bwrap` sandbox | development and Electron. The learning repo has a precedent in `src/app/main/agents/jail/jail.ts`: it isolates files and processes, keeps the network and sets no limits ([spike S0](spike-s0.md), question 7) [verified] | S0 question 7 |
 | E2B | hosted microVMs with a Jupyter-based code interpreter [unverified] | S0 question 7 |
 | Vercel Sandbox | hosted microVMs [unverified] | S0 question 7 |
 

@@ -137,3 +137,42 @@ left to S2: Djot ends it at the end of the document [verified]; the
 S0 question 10 shows the extension cannot work with `remend` and the splitter,
 or costs more than the adapter it saves; or a maintained parser for fenced divs
 appears on current unified; or CommonMark adopts directives into its core.
+
+## Amendment, 2026-12-08: results of S0 question 10
+
+The decision stands. A prototype in the S0 spike ([spike S0](../reference/spike-s0.md),
+question 10) parsed fenced divs and bracketed spans with one micromark extension
+started from `micromark-extension-directive` 4.0.0. It used about 390 lines of
+our own code and 380 copied from upstream, and it worked with `remend`, the
+block splitter and `remark-gfm`. This answers "its size is unknown" under
+"Worse". The prototype found four rules the decision did not state:
+
+- **Fences start in column 0.** An indented `:::` line is text. A line indented
+  one to three spaces can belong to a list item, which the splitter cannot know.
+- **The splitter asks the tokenizer what an opener is.** A hand-written pattern
+  disagreed with the tokenizer on 473 of 30,000 random lines, and a disagreement
+  makes a div swallow the rest of the document. The two share one rule, as the
+  "Worse" list already required.
+- **A fence line counts only when its line has ended.** While streaming, `:::`
+  may still become `::: {.x}`, so a div is complete when its closing line has a
+  line ending, not before.
+- **A div nested deeper than 8 levels is not parsed.** Nesting costs time that
+  grows with the square of the depth.
+
+Added to "Must now be true": a test compares the splitter with the parser on
+random documents; an indented `:::` stays text; a div deeper than the limit is
+flagged and not parsed; line endings are normalized to `\n` before splitting.
+
+Known difference: a raw HTML block line (`<div>`) makes `:::` literal in a
+whole-document parse, but the splitter still opens a div. `==` through
+`remark-highlight-mark` 1.4.0 works, but its node needs a `<mark>` mapping and the
+package imports a test library (`uvu/assert`) at run time; copying its
+125-line extension is the alternative.
+
+**Decision on `==` (Liam, 2026-12-08):** copy the micromark extension of
+`remark-highlight-mark` 1.4.0 into `packages/core` and write the mdast handler
+ourselves, instead of depending on the package. The source is
+`micromark-extension-highlight-mark` 1.2.0 (MIT, 125 lines). The copy keeps its
+license header, drops the `uvu/assert` import, and is listed under Reused code in
+[prior-art](../reference/prior-art.md) when S2 adds it. The node type and the
+syntax are the ones the prototype tested, so nothing else changes.

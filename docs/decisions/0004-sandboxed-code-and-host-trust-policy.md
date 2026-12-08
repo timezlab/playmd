@@ -3,6 +3,7 @@
 **Status:** proposed
 **Date:** 2026-12-08
 **Deciders:** Liam (to confirm the matrix below)
+**Amended:** 2026-12-08, after S0 questions 1, 2 and 5; see the end
 
 ## Context
 
@@ -26,7 +27,10 @@ Code has three places to run, none of them the host page:
    and without `allow-same-origin`, on its own origin, under a CSP that allows
    no network. It talks to the page through a zod-validated `postMessage`
    bridge, and a heartbeat watchdog removes a frame that stops answering.
-2. **Pyodide:** Python in the browser, inside the same kind of sandbox.
+2. **Pyodide:** Python in the browser, inside the same kind of sandbox, except
+   that its CSP lets `connect-src` reach the one origin that serves its runtime
+   files (about 14 MB) and nothing else. With `connect-src 'none'` it never
+   finished loading in the S0 test.
 3. **Server kernel:** `gateway` and `runner` backends in the exec service
    ([ADR 0005](0005-jupyter-messages-and-exec-service.md)).
 
@@ -39,6 +43,10 @@ Code has three places to run, none of them the host page:
 | Widget | auto | auto | auto |
 | Pyodide | auto if requested | auto after a one-time per-document consent, else manual | manual |
 | Server kernel | auto only if the host grants it, else manual | manual | deny |
+
+Each frame is a separate document on its own origin, served with its own CSP
+header. A `srcdoc`, `blob:` or `data:` document inherits the host page's CSP and
+can only tighten it, so none of them can give a frame `unsafe-eval`.
 
 Nothing runs while a block is incomplete or while its stream is still going.
 The consent for an agent document is asked once per document, names what will
@@ -91,6 +99,8 @@ he does.**
 - A consumer enables tiers by configuration, and the default configuration of
   a new `<Markdown>` enables tier 1 only. Learning enables tier 1 and nothing
   more.
+- The Pyodide frame loads with `connect-src` set to its runtime origin, and a
+  `fetch` and a `pyfetch` to any other origin fail.
 - A table-driven test covers every cell of the matrix.
 
 ## Revisit if
@@ -99,3 +109,20 @@ The matrix turns out to be too strict for how documents are really used (many
 `manual` clicks on author documents), or a sandbox escape is found in the
 iframe or Pyodide setup, or S0 question 1 or 2 shows that the intended CSP
 does not hold in Electron.
+
+## Amendment, 2026-12-08: what S0 changed
+
+From [spike S0](../reference/spike-s0.md), on Chrome 158 only (Electron was not
+tested):
+
+- **The widget frame has no network; the Pyodide frame does not.** Pyodide must
+  fetch its own runtime, so its frame may reach that origin and no other.
+  Loading the runtime another way, for example injecting it, was not tried.
+- **A frame is a document on its own origin with its own CSP header**, never
+  `srcdoc`, `blob:` or `data:` (question 2).
+- **An MCP App cannot run tier 2 widgets or Pyodide.** The MCP Apps specification
+  (SEP-1865) wraps a web view in a sandbox proxy on another origin whose iframe
+  has `allow-scripts` and `allow-same-origin`, and its default CSP has no
+  `unsafe-eval` (question 5) [single source]. playmd's own widgets keep an opaque
+  origin. S9 offers tier 1 and static posters there, and more only if the host
+  grants more than the default.

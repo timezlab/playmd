@@ -73,8 +73,9 @@ fetch.
 - It connects a static page to a Jupyter server, and `thebe-lite` to an
   in-browser kernel [unverified: from the package names and memory, not from
   its code].
-- **Candidate** for the Jupyter client in `@playmd/kernel` (S0 question 5).
-  Nothing is decided.
+- **Rejected 2026-12-08** as the Jupyter client ([ADR 0005](../decisions/0005-jupyter-messages-and-exec-service.md)):
+  `thebe-core` 0.5.0 resolves to 828 packages with 7 OSV advisories in 3 of
+  them ([spike S0](spike-s0.md), question 5) [verified].
 
 ### Pandoc, Djot and Quarto
 
@@ -100,6 +101,9 @@ fetch.
   are shortcuts, and a closing fence needs the same number of colons or more.
 - **Takes:** the starting point for playmd's fenced-div parser, with the license
   header kept. Nothing is copied yet, so nothing is listed under Reused code.
+  The S0 prototype ([spike S0](spike-s0.md), question 10) copied three of its
+  files (one with a one-line change) in a scratch folder, not in this repo. S2
+  lists them under Reused code when they are copied here.
 
 ### CommonMark spec and the directives thread
 
@@ -126,8 +130,10 @@ fetch.
 - `remark-fenced-divs` 2.0.1 (MIT, depends on `micromark ~2.10.0`, no release
   since 2020), `remark-bracketed-spans` 3.0.0 (ISC, 2017) and
   `remark-highlight-mark` 1.4.0 (MIT, 2024-08, one maintainer). Registry
-  metadata only; none was installed or run [single source]. OSV advisories and
-  release age are not checked: S0 question 9.
+  metadata only; none was installed or run [single source]. S0 later installed
+  and ran `remark-highlight-mark` ([spike S0](spike-s0.md), question 10) [verified].
+  **Takes** (decision 2026-12-08): its micromark extension, copied into `core`;
+  not the package, which imports `uvu/assert` at run time.
 
 ## Not opened this session
 

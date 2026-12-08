@@ -23,7 +23,7 @@ services/exec ──▶ kernel protocol types only
 
 | Directory | npm name | Role | Must not import |
 |---|---|---|---|
-| `packages/core` | `@playmd/core` | unified pipeline, `Plugin` and `BlockKind` types, the block splitter, the `remend` wrapper, the fenced-div and bracketed-span syntax extension ([ADR 0007](docs/decisions/0007-pandoc-attribute-syntax-for-containers-spans-highlight.md)), `EngineTheme`, `RenderHost` | `react`, any DOM global |
+| `packages/core` | `@playmd/core` | unified pipeline, `Plugin` and `BlockKind` types, the block splitter, the `remend` wrapper, the fenced-div and bracketed-span syntax extension ([ADR 0007](docs/decisions/0007-pandoc-attribute-syntax-for-containers-spans-highlight.md)), `EngineTheme`, `RenderHost`, `sanitizeSvg` ([ADR 0009](docs/decisions/0009-inline-svg-after-a-sanitizer-that-also-scopes-it.md)) | `react`, any DOM global |
 | `packages/react` | `@playmd/react` | `<Markdown>` with react-markdown's props, islands, hydration, per-block memo | `next`, any plugin |
 | `packages/next` | `@playmd/next` | server entry for RSC that wires a server `RenderHost` into Server Components, helper that mints exec tokens | a plugin's browser-only entry |
 | `packages/sandbox` | `@playmd/sandbox` | sandboxed iframe host, bridge message schema, heartbeat watchdog | `kernel` |
@@ -38,32 +38,47 @@ because `pnpm-workspace.yaml` globs `packages/*` one level deep.
 
 ## How a document becomes a page
 
-1. **Split.** The source string and `isStreaming` go to the block splitter
-   (`marked`'s lexer, made aware of `:::` containers and open fences). A
-   finished block is memoized by its text, so a growing stream re-renders only
-   the last block ([ADR 0002](docs/decisions/0002-unified-core-react-markdown-compatible.md)).
-2. **Repair.** Only the block still open goes through `remend`, which closes
-   dangling emphasis, links and fences so the tree is valid mid-stream.
-3. **Parse.** `unified` runs the remark and rehype plugins. A plugin's
-   `BlockKind.parse` validates a block body against a schema and returns a
-   typed spec, or an error node that shows the line and the reason. A bad block
-   never throws.
-4. **Poster (server or browser).** A `RenderHost` draws a static poster for
-   each block: chart as SVG, D2 and Graphviz as SVG, KaTeX as HTML, code
-   highlighted. `@playmd/next` wires the server host into Server Components;
-   another framework, or Electron, wires its own
-   ([ADR 0006](docs/decisions/0006-neutral-shared-library-consumers-adapt.md)).
-   On a server the page is readable before any JavaScript arrives. Where the
-   default server host lives, in a package of its own or beside `core`, is
-   decided in S3 when the first plugin draws on it.
-5. **Island (client).** `@playmd/react` hydrates only the blocks that need it:
-   parameters, widgets, code cells. Parameter values live in an in-memory store
-   mirrored to the URL hash; bound blocks re-evaluate their expressions
-   ([ADR 0003](docs/decisions/0003-params-and-expressions-not-code.md)).
-6. **Execute.** A code island asks `decideRun`. If the answer is `auto` or the
-   reader presses Run, it calls a `Kernel`, and the messages that come back
-   are drawn as outputs ([ADR 0004](docs/decisions/0004-sandboxed-code-and-host-trust-policy.md),
-   [ADR 0005](docs/decisions/0005-jupyter-messages-and-exec-service.md)).
+Ten stages ([ADR 0008](docs/decisions/0008-render-pipeline-stages-owners-and-hosts.md)).
+Stages 0 to 4 are pure functions of text: they live in `core`, use no DOM and no
+React, and give the same result on a server, in a browser and in Electron.
+Stage 5 is the first that depends on where the code runs.
+
+```
+text ─▶ 0 normalize ─▶ 1 split ─▶ 2 repair ─▶ 3 parse ─▶ 4 resolve ─▶ 5 poster ─▶ 6 seal ─▶ 7 emit ─▶ 8 islands ─▶ 9 execute
+        └──────────────── core, runs anywhere ────────────────┘         host-bound    core      react     browser     iframe, exec
+```
+
+| # | Stage | Task | Owner | Runs where | If it fails |
+|---|---|---|---|---|---|
+| 0 | Normalize | Turn `\r\n` and `\r` into `\n`. `marked` rewrites them, which breaks the rule that blocks add up to the input. | `core` | anywhere | cannot fail |
+| 1 | Split | Cut the text into blocks. A top-level div is one block however many blank lines it holds. Flag each block `closed` and `tooDeep` (more than 8 levels). A last line with no line ending is not classified, because `:::` may still become `::: {.x}`. Fences start in column 0. A finished block is memoized by its text. | `core`: a line scanner that asks the tokenizer what an opener is, and `marked`'s lexer for the rest | anywhere | never throws; an open div or fence is an open block |
+| 2 | Repair | In the one block that is still open, close dangling emphasis and links (`remend`, `linkMode: "text-only"`, a handler for `==`). Closed blocks are left alone. It does not close a fence. | `core` | anywhere | the text goes on unchanged |
+| 3 | Parse | Block text to mdast: unified, remark-parse, GFM, the fenced-div, bracketed-span and `==` extension (on only when a plugin asks), and the consumer's `remarkPlugins`. A `tooDeep` block is not parsed and shows as text. | `core` | anywhere | a malformed construct stays literal text |
+| 4 | Resolve | mdast to hast. For each block kind, `BlockKind.parse` checks the body against a zod schema and returns a typed spec, or an error node with the line and the reason. A block that is not closed becomes a `pending` node: nothing draws or runs from it. Ink keeps only palette classes. | `core` and each plugin's `parse` | anywhere | an error node |
+| 5 | Poster | Draw a static picture of a kind: chart, diagram, math, highlighted code. The plugin says where it can draw and what to show where it cannot. The result is cached by kind, source hash and theme. | each plugin's `draw`, called through a `RenderHost` (the interface is in `core`) | a server host, a browser host (a worker for D2) or Electron's renderer, as the plugin allows | the plugin's `fallback` |
+| 6 | Seal | Turn each engine string into hast. For SVG: allowlist the elements, attributes, URLs and CSS, and scope ids, selectors, keyframes and font names ([ADR 0009](docs/decisions/0009-inline-svg-after-a-sanitizer-that-also-scopes-it.md)). The result is a sealed tree. | `core`: `sanitizeSvg` | anywhere | the plugin's `fallback` |
+| 7 | Emit | hast to React elements, one component per block kind. A server renders them to HTML; a browser renders or hydrates them. It accepts only sealed trees. | `react`; `next` wires the server host | server (RSC, SSR) and browser | an error boundary per block |
+| 8 | Islands | Hydrate only the blocks that need it: parameters, widgets, code cells. Parameter values live in memory and in the URL hash, and bound blocks re-evaluate their expressions ([ADR 0003](docs/decisions/0003-params-and-expressions-not-code.md)). | `react` and the plugins' browser entries | browser | the poster stays on the page |
+| 9 | Execute | `decideRun`, then a `Kernel`; the messages that come back are drawn as outputs. A widget and Pyodide run in a sandboxed iframe; a server kernel runs in the exec service ([ADR 0004](docs/decisions/0004-sandboxed-code-and-host-trust-policy.md), [ADR 0005](docs/decisions/0005-jupyter-messages-and-exec-service.md)). | `kernel`, `sandbox`, `services/exec` | browser to iframe, or browser to exec service | an error message as output |
+
+Where a kind draws, from [spike S0](docs/reference/spike-s0.md) question 8:
+
+| Kind | `where` | Why |
+|---|---|---|
+| code (Shiki), math (KaTeX), chart (ECharts `ssr`), Graphviz | `both` | each drew in plain Node, with no DOM |
+| D2 | `both`, server preferred | it draws on a server; in a browser it costs about 17 MB and a worker |
+| Mermaid | `browser` | `document is not defined` in Node; the fallback is its source in a box |
+
+Example, a ```` ```mermaid ```` block in a streamed page. Stages 0 to 4 treat it
+like any block: it is `pending` until the line that closes the fence has ended,
+and a `pending` block draws nothing. At stage 5 a server host sees `where:
+"browser"` and returns the fallback, so the HTML that arrives already shows the
+source. After hydration the browser host draws the SVG, stage 6 seals it, and
+stage 7 replaces the box.
+
+Open: where the default server host lives, whether Electron's main process
+also acts as one, and what goes into the `scope` of stage 6
+([ADR 0008](docs/decisions/0008-render-pipeline-stages-owners-and-hosts.md)).
 
 ## Trust boundaries
 
@@ -72,7 +87,7 @@ Each has one owner module and one adversarial test suite.
 
 | Boundary | Crossing | Control |
 |---|---|---|
-| B1: renderer and widget | `postMessage` between the page and a sandboxed iframe | `sandbox="allow-scripts"` without `allow-same-origin`, own origin, CSP with no network, every message parsed by a zod schema, heartbeat watchdog |
+| B1: renderer and widget | `postMessage` between the page and a sandboxed iframe | `sandbox="allow-scripts"` without `allow-same-origin`, own origin, CSP with no network (the Pyodide frame may reach only the origin that serves its runtime), every message parsed by a zod schema, heartbeat watchdog |
 | B2: browser and exec service | WebSocket carrying code and output | short-lived signed token minted by the Next.js app, rate limits, output cap |
 | B3: exec service and isolation provider | provider API that starts a sandbox | one sandbox per session, no network, caps on CPU, memory, disk, processes and time |
 

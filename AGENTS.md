@@ -12,6 +12,7 @@ creates the first one (`docs/product/roadmap.md`). `ARCHITECTURE.md` and
 | Before you... | Read |
 |---|---|
 | Add a package, or change the dependency direction | `ARCHITECTURE.md` |
+| Change how markdown becomes DOM, or draw a poster | `ARCHITECTURE.md`, then ADRs 0008 and 0009 |
 | Start or scope a slice | `docs/product/roadmap.md` |
 | Add or change a block's syntax | `docs/reference/block-format.md`, then ADR 0007 |
 | Touch code execution, the sandbox, kernels or the auto-run policy | `docs/reference/execution-model.md`, then ADRs 0004 and 0005 |
@@ -31,7 +32,9 @@ linter and type-checker first, before any package code.
    tsconfig, and Biome `noRestrictedImports` set to error for that directory.
 2. Text from a document never reaches `eval`, `new Function`, `innerHTML`, or a
    shell string. Expressions go through the interpreter (ADR 0003). Widgets and
-   code run only in the sandbox or a kernel (ADR 0004).
+   code run only in the sandbox or a kernel (ADR 0004). What an engine draws
+   from document text (SVG from Graphviz, D2, ECharts, Mermaid) enters a page
+   only through `sanitizeSvg` (ADR 0009).
 3. Nothing executes, and no engine draws, from a block that is still
    incomplete: not until its fence is closed and the stream is done.
 4. `run=auto` on a block is a request. Only `decideRun` in

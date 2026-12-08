@@ -1,0 +1,104 @@
+# Fix the markdown-to-DOM pipeline: ten stages, each with one owner and one place to run
+
+**Status:** accepted
+**Date:** 2026-12-08
+**Deciders:** Liam (asked for the redesign and accepted this ADR on 2026-12-08)
+
+## Context
+
+[ARCHITECTURE.md](../../ARCHITECTURE.md) described six steps. The S0 spike
+([spike S0](../reference/spike-s0.md)) showed what that list left open:
+
+- Mermaid cannot draw on a server (`document is not defined`), while Shiki,
+  KaTeX, ECharts, Graphviz and D2 can. The "poster" step said "server or
+  browser" and did not say who decides, or what a host does that cannot draw a
+  kind (question 8).
+- Engine output is made from document text and needs a gate before the DOM
+  ([ADR 0009](0009-inline-svg-after-a-sanitizer-that-also-scopes-it.md)). The
+  list had no place for it.
+- The step from hast to the DOM was implicit.
+- The splitter and the parser must agree on where a div ends, and a fence line
+  counts only once its line has ended (question 10, [ADR 0007](0007-pandoc-attribute-syntax-for-containers-spans-highlight.md)).
+- D2 in a browser costs 17 MB, and a page should be readable before JavaScript
+  arrives ([ADR 0006](0006-neutral-shared-library-consumers-adapt.md)).
+
+## Decision
+
+Ten stages. The table of tasks, owners and hosts is in
+[ARCHITECTURE.md](../../ARCHITECTURE.md#how-a-document-becomes-a-page) and is
+the reference; this ADR fixes the rules that hold across it.
+
+1. **Stages 0 to 4 are pure functions of text**, in `packages/core`: normalize,
+   split, repair, parse, resolve. They use no DOM and no React and give the same
+   result on a server, in a browser and in Electron.
+2. **Stage 5 (poster) is the first stage that depends on the host.** A plugin
+   declares, for each block kind, `where` (`server`, `browser` or `both`) and a
+   `fallback`. A host that cannot draw a kind where it is asked shows the
+   fallback. It does not throw.
+3. **A poster is a hast tree, never a string for `innerHTML`.** An engine that
+   returns an SVG string goes through stage 6. An engine that can give hast
+   (Shiki, KaTeX through a parser) is parsed, not inserted.
+4. **Stage 6 (seal) cannot be skipped.** Stage 7 accepts only a sealed tree, and
+   `sanitizeSvg` is the only way to make one from an engine string.
+5. **Stage 7 (emit) is the only stage that imports React.** `@playmd/next` wires
+   a server host and mints exec tokens; it draws nothing itself.
+6. **Caches.** A finished block is memoized by its text (stages 1 to 4). A poster
+   is cached by kind, hash of the source and theme, and the cache holds the
+   engine output before sealing. Sealing runs at each emit, because the scope
+   depends on where the block sits.
+7. **A block that is not closed is `pending` from stage 4 on.** Stages 5 and 9
+   refuse it (rule 3 of [AGENTS.md](../../AGENTS.md)).
+8. **A failure in any stage is a node in the tree** (an error node or the
+   fallback), never an exception that reaches the caller.
+
+## Alternatives considered
+
+- **Keep the six steps** — rejected: it hides who decides where a poster is
+  drawn, and the gate in front of the DOM has no place in it.
+- **Draw every poster on the server** — rejected: Mermaid cannot, and a consumer
+  with no server has no posters.
+- **Draw every poster in the browser** — rejected: D2 alone is 17 MB, and nothing
+  is readable before JavaScript arrives.
+- **Each plugin sanitizes its own output** — rejected: one forgotten call is a
+  hole ([ADR 0009](0009-inline-svg-after-a-sanitizer-that-also-scopes-it.md)).
+
+## Consequences
+
+**Better:**
+
+- Each stage has one owner and one place to run, so "where does this code live"
+  and "can it run on a server" have an answer before the code is written.
+- Server and browser share stages 0 to 4 and 6 to 7 unchanged; only stage 5
+  differs, and only for kinds whose plugin says so.
+- The gate in front of the DOM is a type, not a convention.
+
+**Worse:**
+
+- The plugin API grows by `where` and `fallback`.
+- Two hosts must give the same result for a kind both can draw; a fixture test
+  keeps them equal.
+- Sealing at each emit costs time: under 16 ms for each of the 20 SVGs of the S0
+  corpus [verified].
+
+**Must now be true:**
+
+- One fixture document renders to the same blocks through a server host and a
+  browser host (S3); a kind with `where: "browser"` gives its fallback on the
+  server host.
+- A type test fails if stage 7 is given a tree that stage 6 did not make.
+- Appending text re-renders only the last block (S2).
+- Nothing draws or runs from a block that is not closed: a test streams a
+  document one character at a time and counts calls to stages 5 and 9 (S2, S3).
+
+**Open:**
+
+- Where the default server host lives, in a package of its own or beside `core`
+  (decided in S3).
+- Whether Electron's main process also serves as a server host, through IPC, or
+  only its renderer draws.
+- The inputs of `scope`: source hash, theme and position are the proposal.
+
+## Revisit if
+
+A kind needs a stage the ten do not name, or the cost of two hosts is higher
+than the posters they save.

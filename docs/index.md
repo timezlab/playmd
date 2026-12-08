@@ -33,6 +33,11 @@ edit.
   supported (accepted).
 - [0007](decisions/0007-pandoc-attribute-syntax-for-containers-spans-highlight.md):
   Pandoc's attribute syntax for containers, spans and highlight (accepted).
+- [0008](decisions/0008-render-pipeline-stages-owners-and-hosts.md): the
+  markdown-to-DOM pipeline in ten stages, each with one owner and one place to
+  run (accepted).
+- [0009](decisions/0009-inline-svg-after-a-sanitizer-that-also-scopes-it.md):
+  engine SVG is drawn inline, after a sanitizer that also scopes it (accepted).
 
 ## Reference
 
@@ -44,6 +49,8 @@ edit.
 - [execution-model](reference/execution-model.md): backends, the `Kernel`
   interface, message and MIME allowlist, the widget bridge, the frame
   protocol, the exec service.
+- [spike-s0](reference/spike-s0.md): answers to the ten questions of S0, with
+  evidence labels and what each changes.
 
 ## Other
 

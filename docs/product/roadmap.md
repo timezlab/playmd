@@ -26,6 +26,9 @@ is not part of any slice's "Done when"
 
 ## S0: spike
 
+**Status (2026-12-08):** seven of ten answered, two in part, one not started;
+see [spike-s0](../reference/spike-s0.md).
+
 No product code. Each question gets an answer with an evidence label, written
 to `docs/reference/spike-s0.md`, and the ADRs are amended where an answer
 changes them.
@@ -90,6 +93,10 @@ per-block memo, the `isIncomplete` signal.
 - Nothing calls `execute` or draws an engine while `isStreaming` is true.
 - Plain markdown that contains `:::` lines, `[x]{.y}` and `==x==` renders
   unchanged when no plugin switches the extension on.
+- A fuzz test compares the splitter with the parser on random documents and
+  finds the same top-level divs (the S0 prototype: 6,000 documents, no
+  difference outside raw HTML blocks). A div deeper than 8 levels is flagged
+  `tooDeep` and not parsed. Line endings are normalized before the split.
 
 ## S3: visual plugins, posters, a fixture for every block
 
@@ -108,6 +115,12 @@ slice.
 - The same fixture document renders to the same blocks through a server host
   and through a browser host. The fixtures are written in this repo.
 - The bundle test for goal 2 in [playmd](playmd.md) passes.
+- `sanitizeSvg` passes the hostile suite of [ADR 0009](../decisions/0009-inline-svg-after-a-sanitizer-that-also-scopes-it.md)
+  in a headless browser, and the corpus of every engine with an approved list of
+  what is dropped. Both start from the files in
+  `packages/core/test/fixtures/sanitize-svg/`; Mermaid has no corpus yet. Stage 7 accepts only sealed trees, checked by a type test.
+- On a server host, a kind with `where: "browser"` (Mermaid) returns its
+  fallback and the HTML already shows its source.
 
 ## S4: parameters and expressions
 

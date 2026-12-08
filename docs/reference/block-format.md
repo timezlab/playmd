@@ -22,6 +22,11 @@ single bare word that counts as a class. The first class of a div is its block
 kind. A plugin switches this syntax on; without one, `:::` lines, `[x]{.y}` and
 `==x==` stay literal text.
 
+A div's opening and closing fences start in column 0; an indented `:::` is text.
+A closing fence is any run of three or more colons with nothing after it, and it
+closes the innermost open div. A div nested deeper than 8 levels is not parsed
+([spike S0](spike-s0.md), question 10).
+
 ## Info string
 
 ````

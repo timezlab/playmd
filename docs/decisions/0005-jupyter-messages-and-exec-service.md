@@ -3,6 +3,7 @@
 **Status:** proposed
 **Date:** 2026-12-08
 **Deciders:** Liam (to confirm)
+**Amended:** 2026-12-08, after S0 question 5: Thebe rejected, field names decided
 
 ## Context
 
@@ -31,6 +32,19 @@ gives each session its own sandbox without network and with limits on CPU,
 memory, disk, processes, time and output. Access is by a short-lived signed
 token that the Next.js app mints.
 
+`KernelMessage` is flat and camelCase and keeps playmd's own field names. Jupyter
+wraps each message in an envelope (`header.msg_type`, `content`) and names fields
+differently, so the `gateway` backend has one function, `fromJupyter`, that
+unwraps and renames, and no other code sees a Jupyter name. For protocol 5.5
+[single source]:
+
+| `KernelMessage` | Jupyter 5.5 |
+|---|---|
+| `status.state` | `status.content.execution_state` |
+| `error.name`, `error.message` | `error.content.ename`, `error.content.evalue` |
+| `execute_result.executionCount` | `execute_result.content.execution_count` |
+| `stream.name`, `stream.text`, `display_data.data` | the same names, inside `content` |
+
 Step visualization uses one language-neutral frame protocol: a program prints
 lines that start with `@@playmd` followed by JSON, and a parser turns each into a
 `display_data` message with the MIME type `application/vnd.playmd.frame+json`.
@@ -47,10 +61,14 @@ lines that start with `@@playmd` followed by JSON, and a parser turns each into 
   server provider's cost or latency proves a problem for C cells.
 - **A hosted code-judge API for `runner`** — considered; S0 question 7 compares
   it with the provider options.
-- **Thebe as the Jupyter client** — considered; Thebe 0.9.3 (BSD-3-Clause) is
-  an existing client for Jupyter servers and in-browser kernels
-  [verified: package.json; behaviour unverified]. S0 question 5 decides between
-  it, `@jupyterlab/services`, and a thin client.
+- **Thebe as the Jupyter client** — rejected. It connects a page straight to a
+  Jupyter server, and playmd's browser only talks to the exec service. Measured
+  on `thebe-core` 0.5.0 (MIT): it resolves to 828 packages, 2 of which have
+  install scripts, and OSV lists 7 advisories in 3 of them (5 in `sanitize-html`
+  2.13.1) [verified]. The `thebe` 0.9.3 package named earlier was not measured.
+  Only `services/exec` speaks Jupyter, through `@jupyterlab/services` 7.6.7
+  (BSD-3-Clause, 47 packages, 0 advisories, no install script [verified]) or the
+  reference Python client.
 
 ## Consequences
 
@@ -77,6 +95,8 @@ lines that start with `@@playmd` followed by JSON, and a parser turns each into 
   runs inside the Next.js process. It listens on localhost only until the
   adversarial suite passes and a `security-audit` review is recorded (S6).
 - Exactly one function parses `@@playmd` lines.
+- `fromJupyter` is the only code that reads a Jupyter field name. A table-driven
+  test feeds it real 5.5 messages of the five types.
 - Only MIME types in the allowlist are drawn; `text/html` is drawn only inside a
   sandboxed frame.
 - Every session runs in its own sandbox, with no network.
