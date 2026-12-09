@@ -9,8 +9,14 @@ import { afterEach, describe, expect, it } from "vitest";
 
 const repoRoot = join(import.meta.dirname, "..", "..", "..");
 const coreDir = join(repoRoot, "packages", "core");
-const biomeBin = join(repoRoot, "node_modules", ".bin", "biome");
-const tscBin = join(repoRoot, "node_modules", ".bin", "tsc");
+// The packages' own bin scripts, run through the current Node. The shims in node_modules/.bin
+// are `sh` scripts on every platform, and Windows cannot spawn them (ENOENT).
+const biomeScript = join(repoRoot, "node_modules", "@biomejs", "biome", "bin", "biome");
+const tscScript = join(repoRoot, "node_modules", "typescript", "bin", "tsc");
+
+function runNodeScript(script: string, args: string[]) {
+	return spawnSync(process.execPath, [script, ...args], { cwd: repoRoot, encoding: "utf8" });
+}
 
 // Probe files live in a scratch folder inside the package, because the rules and the
 // `extends` paths are matched on the real location. The folder is removed after each test.
@@ -32,7 +38,7 @@ afterEach(() => {
 function lintProbe(parentDir: string, source: string) {
 	const probePath = join(makeScratchDir(parentDir), "probe.ts");
 	writeFileSync(probePath, source);
-	return spawnSync(biomeBin, ["lint", probePath], { cwd: repoRoot, encoding: "utf8" });
+	return runNodeScript(biomeScript, ["lint", probePath]);
 }
 
 describe("lint: core imports", () => {
@@ -89,7 +95,7 @@ describe("typecheck: core has no DOM", () => {
 				exclude: [],
 			}),
 		);
-		return spawnSync(tscBin, ["-p", scratchDir], { cwd: repoRoot, encoding: "utf8" });
+		return runNodeScript(tscScript, ["-p", scratchDir]);
 	}
 
 	it("accepts code that uses only ES and the URL global", () => {
