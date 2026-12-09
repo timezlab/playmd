@@ -40,7 +40,15 @@ fetch.
   `@streamdown/cjk`, `code`, `math`, `mermaid` exist [verified: directory
   listing].
 - **Takes:** `marked` as a block splitter only, `remend` for the open block,
-  and the idea of memoizing finished blocks.
+  and the idea of memoizing finished blocks. S2 built these (spec 002): a line
+  pass first keeps code fences and `:::` containers whole, then `marked`'s
+  block tokens cut the rest; `remend` 1.5.1 runs on the last block only, with
+  `linkMode: "text-only"` so no `streamdown:` placeholder URL is made.
+- **Leaves, in S2:** merging raw HTML blocks across blank lines, and reusing the
+  finished prefix of the split; a text with a link definition or a footnote is
+  kept as one block instead (option D of spec 002's clarification). Its
+  transition-based render path is not used: Streamdown removed it for starving
+  updates (issue #550 comment) [verified].
 - **Leaves:** the client-only entry, the permissive link and image defaults,
   and its built-in controls. playmd's `harden` defaults are closed, and server
   rendering is the first path, not an afterthought.
@@ -99,11 +107,11 @@ fetch.
   Its README "Syntax" section was read [verified]: the name is required, no
   whitespace is allowed between the colons and the name, `{.class}` and `{#id}`
   are shortcuts, and a closing fence needs the same number of colons or more.
-- **Takes:** the starting point for playmd's fenced-div parser, with the license
-  header kept. Nothing is copied yet, so nothing is listed under Reused code.
-  The S0 prototype ([spike S0](spike-s0.md), question 10) copied three of its
-  files (one with a one-line change) in a scratch folder, not in this repo. S2
-  lists them under Reused code when they are copied here.
+- **Takes:** the starting point for playmd's fenced-div and span parser, with
+  the license header kept. S2 ported five files from its `dev/lib` (listed
+  under Reused code) and changed the rules as ADR 0007 and its amendment say: no
+  name needed, column 1 only, any closer of three or more colons closes the
+  innermost container, a tab ends a name.
 
 ### CommonMark spec and the directives thread
 
@@ -169,6 +177,8 @@ where it lives here. The license header stays in the copied file.
 |---|---|---|---|---|
 | [react-markdown](https://github.com/remarkjs/react-markdown) | 10.1.0, commit `f9ca66e` | MIT, Copyright (c) Espen Hovlandsdal | `lib/index.js` | ported to TypeScript and split: `packages/core/src/` `types.ts`, `create-file.ts`, `create-processor.ts`, `filter-tree.ts`, `url-transform.ts`; `packages/react/src/` `to-react.ts`, `markdown-hooks.ts` |
 | react-markdown | same | same | `test.jsx` (87 cases) | `packages/react/test/react-markdown-parity.test.tsx` |
+| [micromark-extension-directive](https://github.com/micromark/micromark-extension-directive) | 4.0.0 | MIT, Copyright (c) Titus Wormer | `dev/lib/` `directive-container.js`, `directive-text.js`, `factory-attributes.js`, `factory-label.js`, `factory-name.js` | ported to TypeScript: `packages/core/src/syntax/` `directive-container.ts`, `directive-span.ts`, `factory-attributes.ts`, `factory-label.ts`, `factory-name.ts` |
+| [micromark-extension-highlight-mark](https://github.com/shlroland/remark-highlight-mark) | 1.2.0 | MIT per its `package.json` (author shlroland); the package ships no LICENSE file, so the standard MIT text is used | `src/syntax.ts` | `packages/core/src/syntax/highlight.ts`, without `uvu/assert` |
 
 Each file carries the full MIT notice and says what changed. Differences in behaviour are
 listed in [react-markdown-parity](react-markdown-parity.md).

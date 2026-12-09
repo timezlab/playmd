@@ -17,7 +17,8 @@
 	"scripts": {
 		"build": "tsc -p tsconfig.json",
 		"typecheck": "tsc -p tsconfig.test.json",
-		"measure:bundle": "node scripts/measure-bundle.mjs"
+		"measure:bundle": "node scripts/measure-bundle.mjs",
+		"measure:render": "node scripts/measure-render.mjs"
 	},
 	"peerDependencies": {
 		"react": "^19"

@@ -1,7 +1,8 @@
 # Block format
 
-**Proposed syntax. Nothing parses it yet.** S1 to S5 build it; when code and
-this page disagree, the code is right. This page is also the source for the
+**Partly built.** S2 parses fenced divs, spans and highlight, behind a plugin
+(below). The info strings, block kinds and inline bindings are still proposed;
+S3 to S5 build them. When code and this page disagree, the code is right. This page is also the source for the
 instructions an agent reads to write valid blocks (S9), so it names what is
 allowed and what is not.
 
@@ -17,15 +18,29 @@ allowed and what is not.
 
 Fenced divs, spans and highlight follow Pandoc's syntax
 ([ADR 0007](../decisions/0007-pandoc-attribute-syntax-for-containers-spans-highlight.md)):
-attributes are `{#id .class key=value}` after the fence or the bracket, or a
-single bare word that counts as a class. The first class of a div is its block
-kind. A plugin switches this syntax on; without one, `:::` lines, `[x]{.y}` and
-`==x==` stay literal text.
+attributes are `{#id .class key=value}` after the fence or the bracket. A div
+takes either attributes or a single bare word (`::: note`), and nothing after
+them on the line. Its block kind is the bare word, or else its first class. A
+plugin with `syntax: true` switches this syntax on; without one, `:::` lines,
+`[x]{.y}` and `==x==` stay literal text.
 
-A div's opening and closing fences start in column 0; an indented `:::` is text.
-A closing fence is any run of three or more colons with nothing after it, and it
-closes the innermost open div. A div nested deeper than 8 levels is not parsed
-([spike S0](spike-s0.md), question 10).
+- **Column 0.** A div's opening and closing fences start in column 0, with no
+  list or quote prefix: an indented `:::`, `> ::: x` and `- ::: x` are text.
+  Every div is therefore a top-level block of the document or of another div.
+- **Closing.** A closing fence is any run of three or more colons with nothing
+  after it but white space, and it closes the innermost open div. `:::` inside
+  a code fence is code. A div with no closing fence ends at the end of the
+  document.
+- **Depth.** A div nested deeper than 8 levels is not parsed: the outermost
+  such div renders with the syntax off, so its `:::` lines show as text and its
+  inner markdown still renders ([spike S0](spike-s0.md), question 10).
+- **Opener.** A tab after the bare word ends it as a space does, so `:::a<TAB>x`
+  is text, not a div named `a`. `::: {.a}}` and `:::{#i}{#i}` are text.
+- **What renders.** A div is a `div` with no attributes from the document; its
+  kind and attributes are left in the element's `data.playmd` for plugins. A
+  span keeps only palette classes: one of `red orange yellow green blue purple
+  gray` and one of the same with `bg-`, the first of each. Highlight is a
+  `mark`.
 
 ## Info string
 

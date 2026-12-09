@@ -1,8 +1,9 @@
 # Architecture
 
-**Intended shape, 2026-12-09. Built so far (S1): `packages/core` runs stages 0 and 3 and the
-filter before emit; `packages/react` runs stage 7 (`Markdown`, `MarkdownAsync`,
-`MarkdownHooks`). Everything else here is not built yet.** Each slice in the
+**Intended shape, 2026-12-09. Built so far (S1, S2): `packages/core` runs stages 0 to 3,
+the fenced-div, span and `==` syntax behind a plugin, and the filter before emit;
+`packages/react` runs stage 7 (`Markdown`, `MarkdownAsync`, `MarkdownHooks`) and, with
+`isStreaming`, renders block by block. Everything else here is not built yet.** Each slice in the
 [roadmap](docs/product/roadmap.md) makes part of this real; when code and this
 page disagree, the code is right and this page is the bug.
 
@@ -53,15 +54,21 @@ text ─▶ 0 normalize ─▶ 1 split ─▶ 2 repair ─▶ 3 parse ─▶ 4 r
 | # | Stage | Task | Owner | Runs where | If it fails |
 |---|---|---|---|---|---|
 | 0 | Normalize | Turn `\r\n` and `\r` into `\n`. `marked` rewrites them, which breaks the rule that blocks add up to the input. | `core` | anywhere | cannot fail |
-| 1 | Split | Cut the text into blocks. A top-level div is one block however many blank lines it holds. Flag each block `closed` and `tooDeep` (more than 8 levels). A last line with no line ending is not classified, because `:::` may still become `::: {.x}`. Fences start in column 0. A finished block is memoized by its text. | `core`: a line scanner that asks the tokenizer what an opener is, and `marked`'s lexer for the rest | anywhere | never throws; an open div or fence is an open block |
+| 1 | Split | Cut the text into blocks. A top-level div is one block however many blank lines it holds. Flag each block `closed` and `tooDeep` (more than 8 levels). A last line with no line ending is not classified, because `:::` may still become `::: {.x}`. Fences start in column 0. A text with a link definition or a footnote stays one block, so its references resolve. Each block is memoized by its text in `react`. | `core`: a line scanner that asks the tokenizer what an opener is, and `marked`'s lexer for the rest | anywhere | never throws; an open div or fence is an open block |
 | 2 | Repair | In the one block that is still open, close dangling emphasis and links (`remend`, `linkMode: "text-only"`, a handler for `==`). Closed blocks are left alone. It does not close a fence. | `core` | anywhere | the text goes on unchanged |
-| 3 | Parse | Block text to mdast: unified, remark-parse, the fenced-div, bracketed-span and `==` extension (on only when a plugin asks), and the consumer's `remarkPlugins`. GFM is not on by default: a consumer adds `remark-gfm`, as with react-markdown. A `tooDeep` block is not parsed and shows as text. | `core` | anywhere | a malformed construct stays literal text |
+| 3 | Parse | Block text to mdast: unified, remark-parse, the fenced-div, bracketed-span and `==` extension (on only when a plugin asks), and the consumer's `remarkPlugins`. GFM is not on by default: a consumer adds `remark-gfm`, as with react-markdown. A `tooDeep` div is parsed with the syntax off, so its `:::` lines show as text. | `core` | anywhere | a malformed construct stays literal text |
 | 4 | Resolve | mdast to hast. For each block kind, `BlockKind.parse` checks the body against a zod schema and returns a typed spec, or an error node with the line and the reason. A block that is not closed becomes a `pending` node: nothing draws or runs from it. Ink keeps only palette classes. | `core` and each plugin's `parse` | anywhere | an error node |
 | 5 | Poster | Draw a static picture of a kind: chart, diagram, math, highlighted code. The plugin says where it can draw and what to show where it cannot. The result is cached by kind, source hash and theme. | each plugin's `draw`, called through a `RenderHost` (the interface is in `core`) | a server host, a browser host (a worker for D2) or Electron's renderer, as the plugin allows | the plugin's `fallback` |
 | 6 | Seal | Turn each engine string into hast. For SVG: allowlist the elements, attributes, URLs and CSS, and scope ids, selectors, keyframes and font names ([ADR 0009](docs/decisions/0009-inline-svg-after-a-sanitizer-that-also-scopes-it.md)). The result is a sealed tree. | `core`: `sanitizeSvg` | anywhere | the plugin's `fallback` |
 | 7 | Emit | hast to React elements, one component per block kind. A server renders them to HTML; a browser renders or hydrates them. It accepts only sealed trees. | `react`; `next` wires the server host | server (RSC, SSR) and browser | an error boundary per block |
 | 8 | Islands | Hydrate only the blocks that need it: parameters, widgets, code cells. Parameter values live in memory and in the URL hash, and bound blocks re-evaluate their expressions ([ADR 0003](docs/decisions/0003-params-and-expressions-not-code.md)). | `react` and the plugins' browser entries | browser | the poster stays on the page |
 | 9 | Execute | `decideRun`, then a `Kernel`; the messages that come back are drawn as outputs. A widget and Pyodide run in a sandboxed iframe; a server kernel runs in the exec service ([ADR 0004](docs/decisions/0004-sandboxed-code-and-host-trust-policy.md), [ADR 0005](docs/decisions/0005-jupyter-messages-and-exec-service.md)). | `kernel`, `sandbox`, `services/exec` | browser to iframe, or browser to exec service | an error message as output |
+
+Stages 1 and 2 run only while `isStreaming` is set; without it the whole text is parsed
+once, as react-markdown does. The streaming renderer and the context that carries a block's
+incomplete flag (`useIsIncomplete`) are `"use client"` modules, because React's server build
+has no `createContext`. `Markdown` itself stays a plain function that renders in a server
+component, and imports the streaming renderer only as a component to render.
 
 Where a kind draws, from [spike S0](docs/reference/spike-s0.md) question 8:
 

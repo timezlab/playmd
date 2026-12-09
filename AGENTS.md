@@ -5,10 +5,11 @@ interactive and executable blocks (charts, sliders, Python and C cells,
 step-by-step players). One engine for documents and for chat, on Next.js (RSC)
 and Electron. Docs map: `docs/index.md`.
 
-**Status (2026-12-09): S1 is built. `@playmd/core` turns markdown into a
+**Status (2026-12-09): S1 and S2 are built. `@playmd/core` turns markdown into a
 filtered hast tree, and `@playmd/react` renders it with react-markdown's props;
-react-markdown's suite passes** (`docs/product/roadmap.md`,
-`docs/reference/react-markdown-parity.md`). The rest of `ARCHITECTURE.md` and
+react-markdown's suite passes. With `isStreaming`, a growing text renders block
+by block; a plugin with `syntax` switches on `:::` divs, `[x]{.y}` spans and
+`==x==`** (`docs/product/roadmap.md`, `docs/reference/react-markdown-parity.md`). The rest of `ARCHITECTURE.md` and
 `docs/reference/` describes the intended shape, not shipped code.
 
 | Before you... | Read |
@@ -26,7 +27,8 @@ react-markdown's suite passes** (`docs/product/roadmap.md`,
 
 TypeScript (`strict`), pnpm workspace, Biome, vitest, unified/remark/rehype,
 zod; Next.js for `apps/docs`. Installed so far: TypeScript, Biome, vitest,
-unified/remark/rehype and React 19 (the lockfile pins them). The rest arrive with the slice that first needs them,
+unified/remark/rehype, React 19, and for S2 `marked`, `remend`, `micromark` with
+its helper packages and `mdast-util-directive` (the lockfile pins them). The rest arrive with the slice that first needs them,
 each after the supply-chain checks in `.claude/rules/common/security.md`.
 
 ## Rules that hold in every slice

@@ -55,13 +55,17 @@ edit.
   `@playmd/react` differs from react-markdown 10.1.0, and how the 87 ported
   cases fare.
 - [bundle-baseline](reference/bundle-baseline.md): the size of core + react at
-  the end of S1, and the command that measures it.
+  the end of S1 and of S2, and the command that measures it.
+- [render-cost](reference/render-cost.md): the time of one streamed update, with
+  and without `isStreaming`, and the command that measures it.
 
 ## Specs
 
 - [001-core-react-parity](../specs/001-core-react-parity/spec.md): S1's core
   pipeline, React renderer and react-markdown parity (Spec Kit: spec, plan,
   tasks).
+- [002-streaming](../specs/002-streaming/spec.md): S2's streaming render, block
+  split and repair, and ADR 0007's syntax behind a plugin.
 
 ## Other
 

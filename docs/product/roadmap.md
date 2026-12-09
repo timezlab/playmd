@@ -1,6 +1,7 @@
 # Roadmap
 
-**Status:** in progress. **Last updated:** 2026-12-09. S0 is answered in part; S1 is built and waits for CI on a push.
+**Status:** in progress. **Last updated:** 2026-12-09. S0 is answered in part; S1 is built and waits for CI on a push; S2 is built
+([spec 002](../../specs/002-streaming/spec.md)).
 
 Eleven slices. A slice is done when its "Done when" lines are observable, not
 when the code is written. Slices run in order except where the dependency
@@ -116,6 +117,15 @@ per-block memo, the `isIncomplete` signal.
   finds the same top-level divs (the S0 prototype: 6,000 documents, no
   difference outside raw HTML blocks). A div deeper than 8 levels is flagged
   `tooDeep` and not parsed. Line endings are normalized before the split.
+
+**Built (2026-12-09).** Each line above has its test: every prefix of
+`fence-container-table.md` in `packages/core/test/split-blocks.test.ts` and
+`packages/react/test/streaming.test.tsx`; the render counter and the draw/execute guard in
+`streaming.test.tsx`; plain syntax in `packages/core/test/syntax.test.ts`; the 6,000-document
+fuzz test in `packages/core/test/split-fuzz.test.ts`, which compares the start and end of every
+top-level div and skips documents with a raw HTML line. The incomplete signal is
+`useIsIncomplete()`. Render cost: [render-cost](../reference/render-cost.md); size:
+[bundle-baseline](../reference/bundle-baseline.md).
 
 ## S3: visual plugins, posters, a fixture for every block
 
