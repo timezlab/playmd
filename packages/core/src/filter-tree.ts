@@ -41,7 +41,8 @@ interface RemovedProp {
 
 // Props react-markdown removed. A caller that still passes one gets react-markdown's message,
 // so a call site moved from react-markdown fails loudly instead of being ignored. `plugins`
-// stays here until playmd gives that name to its own plugins (S3, research R3).
+// is not here: playmd gives that name to its own plugins, and `isSyntaxOn` rejects a remark
+// plugin passed there (S2 research R3).
 const removedProps: readonly RemovedProp[] = [
 	{ from: "astPlugins", id: "remove-buggy-html-in-markdown-parser" },
 	{ from: "allowDangerousHtml", id: "remove-buggy-html-in-markdown-parser" },
@@ -65,7 +66,6 @@ const removedProps: readonly RemovedProp[] = [
 	{ from: "includeElementIndex", id: "#remove-includeelementindex" },
 	{ from: "includeNodeIndex", id: "change-includenodeindex-to-includeelementindex" },
 	{ from: "linkTarget", id: "remove-linktarget" },
-	{ from: "plugins", id: "change-plugins-to-remarkplugins", to: "remarkPlugins" },
 	{ from: "rawSourcePos", id: "#remove-rawsourcepos" },
 	{ from: "renderers", id: "change-renderers-to-components", to: "components" },
 	{ from: "source", id: "change-source-to-children", to: "children" },

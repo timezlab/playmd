@@ -46,6 +46,6 @@ export function createFile(options: Readonly<CoreOptions>): VFile {
 }
 
 /** Stage 0: `\r\n` and a lone `\r` become `\n`. */
-function normalizeLineEndings(text: string): string {
+export function normalizeLineEndings(text: string): string {
 	return text.replace(/\r\n?/g, "\n");
 }

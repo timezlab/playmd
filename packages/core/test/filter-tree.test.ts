@@ -21,7 +21,8 @@ function textOf(node: Nodes): string {
 }
 
 describe("filterTree: removed props", () => {
-	// react-markdown's 17 removed props, with the prop that replaces each where there is one.
+	// react-markdown's 17 removed props, with the prop that replaces each where there is one,
+	// less `plugins`: S2 gives that name to playmd plugins (research R3).
 	const removed: Array<[string, string | undefined]> = [
 		["astPlugins", undefined],
 		["allowDangerousHtml", undefined],
@@ -33,7 +34,6 @@ describe("filterTree: removed props", () => {
 		["includeElementIndex", undefined],
 		["includeNodeIndex", undefined],
 		["linkTarget", undefined],
-		["plugins", "remarkPlugins"],
 		["rawSourcePos", undefined],
 		["renderers", "components"],
 		["source", "children"],
@@ -52,6 +52,28 @@ describe("filterTree: removed props", () => {
 	it("ignores a removed prop that is inherited, not own", () => {
 		const options = Object.create({ source: "a" }) as CoreOptions;
 		expect(() => toHastSync(options)).not.toThrow();
+	});
+});
+
+describe("plugins", () => {
+	const syntaxPlugin = { name: "test", blockKinds: [], syntax: true };
+
+	it("takes playmd plugin objects", () => {
+		expect(() => toHastSync({ children: "a", plugins: [syntaxPlugin] })).not.toThrow();
+		expect(() => toHastSync({ children: "a", plugins: [] })).not.toThrow();
+		expect(() => toHastSync({ children: "a", plugins: null })).not.toThrow();
+	});
+
+	it.each([
+		["a function", () => undefined],
+		["a [plugin, options] tuple", [() => undefined, {}]],
+		["an object with no name", { blockKinds: [] }],
+	])("throws on %s, naming `remarkPlugins`", (_label, entry) => {
+		// A JavaScript caller moving from react-markdown 5 can pass remark plugins here.
+		const options = { children: "a", plugins: [entry] } as unknown as CoreOptions;
+		expect(() => toHastSync(options)).toThrow(
+			"`plugins` takes playmd plugins; pass remark plugins in `remarkPlugins`",
+		);
 	});
 });
 

@@ -49,6 +49,8 @@ export interface CoreOptions {
 	readonly allowedElements?: ReadonlyArray<string> | null | undefined;
 	readonly children?: string | null | undefined;
 	readonly disallowedElements?: ReadonlyArray<string> | null | undefined;
+	/** playmd plugins (ADR 0002). A plugin with `syntax` switches on ADR 0007's syntax. */
+	readonly plugins?: ReadonlyArray<Plugin> | null | undefined;
 	readonly rehypePlugins?: PluggableList | null | undefined;
 	readonly remarkPlugins?: PluggableList | null | undefined;
 	readonly remarkRehypeOptions?: Readonly<RemarkRehypeOptions> | null | undefined;
@@ -66,8 +68,10 @@ export interface BlockKind {
 	readonly where: "server" | "browser" | "both";
 }
 
-/** A playmd plugin: a named set of block kinds. Nothing registers one in S1. */
+/** A playmd plugin: a named set of block kinds, and whether it needs ADR 0007's syntax. */
 export interface Plugin {
 	readonly name: string;
 	readonly blockKinds: readonly BlockKind[];
+	/** Switch on fenced divs (`:::`), bracketed spans (`[x]{.y}`) and `==x==` (ADR 0007). */
+	readonly syntax?: boolean | undefined;
 }

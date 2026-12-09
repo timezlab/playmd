@@ -28,25 +28,39 @@ import type { Root as MdastRoot } from "mdast";
 import remarkParse from "remark-parse";
 import remarkRehype, { type Options as RemarkRehypeOptions } from "remark-rehype";
 import { type PluggableList, type Processor, unified } from "unified";
+import { isSyntaxOn } from "./plugins.js";
+import { remarkSyntax } from "./syntax/remark-syntax.js";
+import { syntaxHandlers } from "./syntax/to-hast-handlers.js";
 import type { CoreOptions } from "./types.js";
 
 const emptyPlugins: PluggableList = [];
+const syntaxPlugins: PluggableList = [remarkSyntax];
 // Raw HTML becomes `raw` nodes, which filterTree turns into text or drops (`skipHtml`); a
 // consumer cannot switch this off, as in react-markdown.
 const emptyRemarkRehypeOptions: Readonly<RemarkRehypeOptions> = { allowDangerousHtml: true };
 
-/** Stage 3 and the step to hast. GFM is not on: a consumer adds it as a remark plugin. */
+/**
+ * Stage 3 and the step to hast. GFM is not on: a consumer adds it as a remark plugin. ADR 0007's
+ * syntax is on only when a playmd plugin sets `syntax`.
+ */
 export function createProcessor(
 	options: Readonly<CoreOptions>,
 ): Processor<MdastRoot, MdastRoot, HastRoot, undefined, undefined> {
+	const syntax = isSyntaxOn(options);
 	const rehypePlugins = options.rehypePlugins ?? emptyPlugins;
 	const remarkPlugins = options.remarkPlugins ?? emptyPlugins;
-	const remarkRehypeOptions = options.remarkRehypeOptions
+	let remarkRehypeOptions = options.remarkRehypeOptions
 		? { ...options.remarkRehypeOptions, ...emptyRemarkRehypeOptions }
 		: emptyRemarkRehypeOptions;
+	if (syntax) {
+		// The consumer's handlers win over the syntax's own.
+		const handlers = { ...syntaxHandlers, ...options.remarkRehypeOptions?.handlers };
+		remarkRehypeOptions = { ...remarkRehypeOptions, handlers };
+	}
 
 	return unified()
 		.use(remarkParse)
+		.use(syntax ? syntaxPlugins : emptyPlugins)
 		.use(remarkPlugins)
 		.use(remarkRehype, remarkRehypeOptions)
 		.use(rehypePlugins);
