@@ -1,2 +1,7 @@
-// The public surface of @playmd/core. Empty until S1 adds the pipeline.
-export {};
+// The public surface of @playmd/core (specs/001-core-react-parity/contracts/public-api.md).
+export { createFile } from "./create-file.js";
+export { createProcessor } from "./create-processor.js";
+export { filterTree } from "./filter-tree.js";
+export { toHast, toHastSync } from "./to-hast.js";
+export type { AllowElement, BlockKind, CoreOptions, Plugin, UrlTransform } from "./types.js";
+export { defaultUrlTransform, remoteImagesUrlTransform } from "./url-transform.js";
