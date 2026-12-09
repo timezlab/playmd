@@ -52,7 +52,8 @@ import { describe, test } from "vitest";
 
 describe("react-markdown (core)", function () {
 	// Changed (docs/reference/react-markdown-parity.md): playmd has named exports only, so
-	// `Markdown` replaces `default`, and it adds `remoteImagesUrlTransform` (FR-008b).
+	// `Markdown` replaces `default`, and it adds `remoteImagesUrlTransform` (S1 FR-008b) and
+	// `useIsIncomplete` (S2 FR-020).
 	// Upstream expected: ["MarkdownAsync", "MarkdownHooks", "default", "defaultUrlTransform"].
 	test("should expose the public api", async function () {
 		assert.deepEqual(Object.keys(await import("@playmd/react")).sort(), [
@@ -61,6 +62,7 @@ describe("react-markdown (core)", function () {
 			"MarkdownHooks",
 			"defaultUrlTransform",
 			"remoteImagesUrlTransform",
+			"useIsIncomplete",
 		]);
 	});
 });

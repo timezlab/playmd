@@ -31,6 +31,7 @@ import { createFile, createProcessor, filterTree } from "@playmd/core";
 import type { Root } from "hast";
 import { type ReactElement, type ReactNode, useEffect, useMemo, useState } from "react";
 import type { Options } from "./markdown.js";
+import { sameOptions } from "./same-options.js";
 import { toReact } from "./to-react.js";
 
 /** The props of `MarkdownHooks`: `Options` and what to show while plugins run. */
@@ -44,10 +45,17 @@ export interface HooksOptions extends Options {
  * next render, for an error boundary to catch.
  */
 export function MarkdownHooks(options: Readonly<HooksOptions>): ReactElement | ReactNode {
-	const { children, rehypePlugins, remarkPlugins, remarkRehypeOptions } = options;
+	const parsing = useEqualValue({
+		children: options.children,
+		plugins: options.plugins,
+		rehypePlugins: options.rehypePlugins,
+		remarkPlugins: options.remarkPlugins,
+		remarkRehypeOptions: options.remarkRehypeOptions,
+	});
+	const { children, plugins, rehypePlugins, remarkPlugins, remarkRehypeOptions } = parsing;
 	const processor = useMemo(
-		() => createProcessor({ rehypePlugins, remarkPlugins, remarkRehypeOptions }),
-		[rehypePlugins, remarkPlugins, remarkRehypeOptions],
+		() => createProcessor({ plugins, rehypePlugins, remarkPlugins, remarkRehypeOptions }),
+		[plugins, rehypePlugins, remarkPlugins, remarkRehypeOptions],
 	);
 	const [error, setError] = useState<Error | undefined>(undefined);
 	const [tree, setTree] = useState<Root | undefined>(undefined);
@@ -73,4 +81,16 @@ export function MarkdownHooks(options: Readonly<HooksOptions>): ReactElement | R
 	}
 
 	return tree ? toReact(filterTree(tree, options), options.components) : options.fallback;
+}
+
+/**
+ * The previous value while `sameOptions` holds, so inline plugin arrays keep their identity
+ * and the processor and the parse are reused (FR-027). Stores the new value in state during
+ * render when it differs, the pattern react.dev gives for "information from previous renders".
+ */
+function useEqualValue<Value extends object>(next: Value): Value {
+	const [kept, setKept] = useState(next);
+	if (kept === next || sameOptions(kept, next)) return kept;
+	setKept(next);
+	return next;
 }

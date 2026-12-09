@@ -3,7 +3,7 @@
 // rule off fails here. Each failing case has a control that passes. Same pattern as
 // packages/core/test/gates.test.ts.
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -55,5 +55,19 @@ describe("lint: react imports", () => {
 		const result = lintProbe(source);
 		expect(result.status).not.toBe(0);
 		expect(result.stdout + result.stderr).toContain("noRestrictedImports");
+	});
+});
+
+// Research R7: React's server build has no createContext, so the incomplete signal's context
+// lives in client modules that a server component reaches only as a client reference.
+describe("client boundary for the incomplete signal", () => {
+	const read = (name: string) => readFileSync(join(reactSourceDir, name), "utf8");
+
+	it.each(["block-context.ts", "streaming-markdown.tsx"])('%s starts with "use client"', (name) => {
+		expect(read(name).startsWith('"use client";')).toBe(true);
+	});
+
+	it("markdown.ts does not import the context module", () => {
+		expect(read("markdown.ts")).not.toContain("block-context");
 	});
 });
