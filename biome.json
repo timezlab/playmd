@@ -79,6 +79,46 @@
 			}
 		},
 		{
+			"includes": ["packages/react/test/react-markdown-parity.test.tsx"],
+			"linter": {
+				"rules": {
+					"correctness": {
+						"noChildrenProp": "off"
+					},
+					"complexity": {
+						"useArrowFunction": "off"
+					}
+				}
+			}
+		},
+		{
+			"includes": ["packages/react/**"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"paths": {
+									"next": "packages/react must not import next: next imports react, not the other way (ARCHITECTURE.md)."
+								},
+								"patterns": [
+									{
+										"group": ["next/*"],
+										"message": "packages/react must not import next: next imports react, not the other way (ARCHITECTURE.md)."
+									},
+									{
+										"group": ["@playmd/plugin-*", "@playmd/plugin-*/**"],
+										"message": "packages/react must not import a plugin: plugins import react, not the other way (ARCHITECTURE.md)."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
 			"includes": ["packages/core/src/**"],
 			"linter": {
 				"rules": {

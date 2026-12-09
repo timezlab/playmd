@@ -17,3 +17,7 @@ desktop.ini
 
 # Reference clones for reading (never vendored into this repo)
 refs/
+
+# Logs and local env files
+*.log
+.env*
