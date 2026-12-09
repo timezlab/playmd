@@ -102,3 +102,22 @@ the reference; this ADR fixes the rules that hold across it.
 
 A kind needs a stage the ten do not name, or the cost of two hosts is higher
 than the posters they save.
+
+## Amendment, 2026-12-09: what rule 8 covers
+
+The decision stands. Porting react-markdown's test suite in S1
+([spec 001](../../specs/001-core-react-parity/spec.md), research R4) showed that rule 8
+did not say whose failure it means. The suite expects eight thrown errors, all caused by
+the consumer's code: `children` that is not a string, a removed prop, both
+`allowedElements` and `disallowedElements`, an invalid component, `MarkdownAsync`
+rendered synchronously, and a plugin that throws.
+
+- **Rule 8 covers failures caused by document content.** A document is untrusted input
+  and must never break a page, so whatever it holds ends as an error node or the
+  fallback.
+- **A failure caused by the consumer's own code or props is thrown**, as react-markdown
+  throws it: a wrong prop type, contradictory props, an invalid component, a remark or
+  rehype plugin that throws. These are programming errors, and turning them into nodes
+  would hide them.
+
+Decided by the user on 2026-12-09.
