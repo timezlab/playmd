@@ -162,5 +162,13 @@ checked. playmd's tier 1 is the first family, tier 2 the second, and tier 3
 
 ## Reused code
 
-None yet. When code is copied or ported, add a row: project, version, license,
-files, and where it lives here. The license header stays in the copied file.
+When code is copied or ported, add a row: project, version, license, files, and
+where it lives here. The license header stays in the copied file.
+
+| Project | Version | License | Files | Where it lives here |
+|---|---|---|---|---|
+| [react-markdown](https://github.com/remarkjs/react-markdown) | 10.1.0, commit `f9ca66e` | MIT, Copyright (c) Espen Hovlandsdal | `lib/index.js` | ported to TypeScript and split: `packages/core/src/` `types.ts`, `create-file.ts`, `create-processor.ts`, `filter-tree.ts`, `url-transform.ts`; `packages/react/src/` `to-react.ts`, `markdown-hooks.ts` |
+| react-markdown | same | same | `test.jsx` (87 cases) | `packages/react/test/react-markdown-parity.test.tsx` |
+
+Each file carries the full MIT notice and says what changed. Differences in behaviour are
+listed in [react-markdown-parity](react-markdown-parity.md).

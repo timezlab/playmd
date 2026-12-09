@@ -4,7 +4,7 @@ The entities of [spec.md](spec.md) as types and records. Signatures are in
 [contracts/public-api.md](contracts/public-api.md); this file holds fields, rules and
 relationships.
 
-## Options (`MarkdownOptions`)
+## Options (`CoreOptions` in core, `Options` in react)
 
 What a consumer passes to `<Markdown>`, `<MarkdownAsync>` and `<MarkdownHooks>`. Split by
 where it is used, so `core` takes no React type.
@@ -39,7 +39,7 @@ removes the attribute; a string replaces it.
 
 | Export | Behaviour |
 |---|---|
-| `defaultUrlTransform` | Relative URLs and the protocols `http`, `https`, `irc`, `ircs`, `mailto`, `xmpp` (any case) are kept; other protocols become `''`. In addition, for `key === "src"` on an `img`, a URL that starts with `//` or whose protocol is `http` or `https` becomes `''`. |
+| `defaultUrlTransform` | Relative URLs and the protocols `http`, `https`, `irc`, `ircs`, `mailto`, `xmpp` (any case) are kept; other protocols become `''`. In addition, for `key === "src"` on an `img`, a URL that starts with `//` or whose protocol is `http` or `https` returns `undefined`, which removes the attribute (React 19 drops `src=""` anyway, with a console error). |
 | `remoteImagesUrlTransform` | react-markdown's `defaultUrlTransform`, unchanged: the same as above without the image rule. |
 
 A URL is relative when it has no colon, or its first colon comes after the first `/`, `?` or

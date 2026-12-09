@@ -42,7 +42,7 @@ Expected: the core tests pass in vitest's default Node environment. One of them 
 
 In a scratch file or a test, render `![a](https://b.com/c.png)`:
 
-- with no props: the `img` has `src=""`;
+- with no props: the `img` has no `src`;
 - with `urlTransform={remoteImagesUrlTransform}`: `src="https://b.com/c.png"`;
 - `![a](/c.png)` keeps its `src` either way.
 

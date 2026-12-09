@@ -5,9 +5,11 @@ interactive and executable blocks (charts, sliders, Python and C cells,
 step-by-step players). One engine for documents and for chat, on Next.js (RSC)
 and Electron. Docs map: `docs/index.md`.
 
-**Status (2026-12-08): docs, harness and the S1 gates. `packages/core` exists
-but holds no pipeline code yet** (`docs/product/roadmap.md`). `ARCHITECTURE.md`
-and `docs/reference/` describe the intended shape, not shipped code.
+**Status (2026-12-09): S1 is built. `@playmd/core` turns markdown into a
+filtered hast tree, and `@playmd/react` renders it with react-markdown's props;
+react-markdown's suite passes** (`docs/product/roadmap.md`,
+`docs/reference/react-markdown-parity.md`). The rest of `ARCHITECTURE.md` and
+`docs/reference/` describes the intended shape, not shipped code.
 
 | Before you... | Read |
 |---|---|
@@ -23,8 +25,8 @@ and `docs/reference/` describe the intended shape, not shipped code.
 ## Stack
 
 TypeScript (`strict`), pnpm workspace, Biome, vitest, unified/remark/rehype,
-zod; Next.js for `apps/docs`. Installed so far: TypeScript, Biome and vitest
-(the lockfile pins them). The rest arrive with the slice that first needs them,
+zod; Next.js for `apps/docs`. Installed so far: TypeScript, Biome, vitest,
+unified/remark/rehype and React 19 (the lockfile pins them). The rest arrive with the slice that first needs them,
 each after the supply-chain checks in `.claude/rules/common/security.md`.
 
 ## Rules that hold in every slice

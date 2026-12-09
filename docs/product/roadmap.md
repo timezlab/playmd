@@ -1,6 +1,6 @@
 # Roadmap
 
-**Status:** in progress. **Last updated:** 2026-12-08. S0 is answered in part; S1 has its gates.
+**Status:** in progress. **Last updated:** 2026-12-09. S0 is answered in part; S1 is built and waits for CI on a push.
 
 Eleven slices. A slice is done when its "Done when" lines are observable, not
 when the code is written. Slices run in order except where the dependency
@@ -67,8 +67,17 @@ and in CI: Biome, `tsc` 7, vitest, and a test that proves rule 1 (no React, no
 DOM, no `node:` import in `packages/core/src`). CI is
 `.github/workflows/verify.yml` on `timezlab/playmd`; a pull request that imports
 React in `core` made it fail at the lint step, and a push to `main` made it pass
-[verified]. Not done: `core` code; `react`; the react-markdown port; a branch
-rule that blocks merging when CI is red. The lockfile of the gates (96 entries)
+[verified].
+
+**Status (2026-12-09):** `core` (stages 0 and 3, the filter, `Plugin` and
+`BlockKind` types) and `react` (`Markdown`, `MarkdownAsync`, `MarkdownHooks`)
+are built from [spec 001](../../specs/001-core-react-parity/spec.md).
+react-markdown's suite is ported: 87 cases, 86 pass unchanged and 1 is a listed
+difference ([react-markdown-parity](../reference/react-markdown-parity.md)).
+`pnpm verify` is green on Windows [verified]; CI runs after the next push. The
+size baseline is in [bundle-baseline](../reference/bundle-baseline.md). Not
+done: a branch rule that blocks merging when CI is red (the owner's action on
+GitHub). The lockfile of the gates (96 entries)
 has no OSV advisory and no package that needs a build script [verified];
 `osv-scanner` is not installed, so the check queried the OSV API.
 
@@ -81,8 +90,8 @@ type-checker, test runner, `pnpm verify`. Then `core` (pipeline, `Plugin`,
 - `pnpm verify` is green in CI and locally, and `AGENTS.md` lists the real
   commands.
 - react-markdown's MIT test suite is ported (`test.jsx` at commit `f9ca66e`
-  has 91 lines containing `test(` [verified]; the real count of cases is set
-  when the port starts) and passes, with every intentional difference listed in
+  has 87 cases [verified]; the 91 lines containing `test(` counted the four group
+  lines too) and passes, with every intentional difference listed in
   `docs/reference/`.
 - `core` builds with `lib: ["es2024"]` and a lint rule that fails on a `react`
   or DOM import.

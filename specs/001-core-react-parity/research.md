@@ -41,7 +41,7 @@ inside.
 
 **Decision.** `defaultUrlTransform` in playmd is react-markdown's function plus one rule:
 for `src` on `img`, a URL that starts with `//`, or whose protocol is `http` or `https`,
-becomes `''`. A second export, `remoteImagesUrlTransform`, is react-markdown's function
+is removed (the function returns `undefined`). A second export, `remoteImagesUrlTransform`, is react-markdown's function
 unchanged. A consumer allows remote images with
 `<Markdown urlTransform={remoteImagesUrlTransform}>`.
 
@@ -125,6 +125,7 @@ DOM (SC-004). vitest's `include` gains `*.test.tsx`.
 | `rehype-starry-night` | 2.2.0 | 788 d | MIT | none | none |
 | `jsdom` | 31.0.1 | 26 d | MIT | `prepare` only (does not run on a registry install) | none |
 | `@testing-library/react` | 16.3.3 | 103 d | MIT | `install:csb` (not a lifecycle script) | none |
+| `@testing-library/dom` | 10.4.2 | 86 d | MIT | none (its required peer, found at install) | none |
 
 `global-jsdom` is not needed with the per-file environment. Transitive packages are checked
 when the lockfile changes (OSV on every new lockfile entry, and pnpm's

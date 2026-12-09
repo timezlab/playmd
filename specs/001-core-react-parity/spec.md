@@ -100,7 +100,7 @@ silently is not a drop-in.
 4. **Given** a plugin that replaces the root of the tree, **When** the component renders,
    **Then** it does not fail.
 5. **Given** `![a](https://b.com/c.png)` and no settings, **When** it is rendered, **Then**
-   the image has an empty source; **Given** the setting that allows remote images, **Then**
+   the image has no source; **Given** the setting that allows remote images, **Then**
    the source is `https://b.com/c.png`.
 
 ---
@@ -181,8 +181,8 @@ tree, in a test that has no DOM and no React available.
 - An empty URL stays empty and does not fail.
 - A plugin that throws: the sync component fails as react-markdown's does; the hooks
   component surfaces the error as react-markdown's does.
-- An image with a protocol-relative source (`//host/a.png`) counts as remote and is emptied
-  by default; `/a.png` and `a.png` are relative and kept.
+- An image with a protocol-relative source (`//host/a.png`) counts as remote and loses its
+  source by default; `/a.png` and `a.png` are relative and kept.
 - HTML comments are dropped from the output.
 - A broken `style` attribute renders without failing.
 - The removed props `source` and `allowDangerousHtml` fail with react-markdown's messages,
@@ -218,8 +218,9 @@ tree, in a test that has no DOM and no React available.
 - **FR-008**: The default URL rewriter MUST empty a URL whose protocol is not in its safe
   list (react-markdown's list: `http`, `https`, `irc`, `ircs`, `mailto`, `xmpp`), and MUST
   keep relative URLs.
-- **FR-008a**: By default, the rewriter MUST also empty the `src` of an image that points
-  to another origin: an absolute `http:` or `https:` URL, or a protocol-relative `//` URL.
+- **FR-008a**: By default, the rewriter MUST also remove the `src` of an image that points
+  to another origin (removed, not set to `''`: React 19 drops an empty `src` and logs an
+  error): an absolute `http:` or `https:` URL, or a protocol-relative `//` URL.
   Links (`href`) are not affected, and neither are relative image URLs.
 - **FR-008b**: A consumer MUST be able to allow remote images with one documented setting,
   without writing their own rewriter. With that setting on, the default rewriter behaves

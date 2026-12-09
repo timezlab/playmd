@@ -33,7 +33,7 @@ export function toHastSync(options: CoreOptions): Root;             // createFil
 export function toHast(options: CoreOptions): Promise<Root>;        // the same with async plugins
 
 // URL rewriters
-export function defaultUrlTransform(url: string, key: string, node: Element): string;
+export function defaultUrlTransform(url: string, key: string, node: Element): string | undefined;
 export function remoteImagesUrlTransform(url: string, key: string, node: Element): string;
 ```
 
@@ -53,13 +53,16 @@ Errors thrown (all `Error`, messages as react-markdown's):
 ## `@playmd/react`
 
 ```ts
-export type Components = /* hast-util-to-jsx-runtime Components */;
-export interface MarkdownOptions extends CoreOptions { components?: Components | null }
-export interface MarkdownHooksOptions extends MarkdownOptions { fallback?: ReactNode }
+// Type names as react-markdown's, so a TypeScript call site changes only its import.
+export type { AllowElement, UrlTransform } from "@playmd/core";
+export interface ExtraProps { node?: Element | undefined }
+export type Components = { [Key in keyof JSX.IntrinsicElements]?: ComponentType<JSX.IntrinsicElements[Key] & ExtraProps> | keyof JSX.IntrinsicElements };
+export interface Options extends CoreOptions { readonly components?: Components | null | undefined }
+export interface HooksOptions extends Options { readonly fallback?: ReactNode | null | undefined }
 
-export function Markdown(options: Readonly<MarkdownOptions>): ReactElement;
-export function MarkdownAsync(options: Readonly<MarkdownOptions>): Promise<ReactElement>;
-export function MarkdownHooks(options: Readonly<MarkdownHooksOptions>): ReactNode; // "use client" module
+export function Markdown(options: Readonly<Options>): ReactElement;
+export function MarkdownAsync(options: Readonly<Options>): Promise<ReactElement>;
+export function MarkdownHooks(options: Readonly<HooksOptions>): ReactElement | ReactNode; // "use client" module
 export { defaultUrlTransform, remoteImagesUrlTransform } from "@playmd/core";
 ```
 
@@ -73,7 +76,7 @@ Peer dependency: `react ^19`. Must not import `next`, `next/*` or `@playmd/plugi
 
 ## Compatibility promise
 
-For every prop in `MarkdownOptions`, a call site written for react-markdown 10.1.0 renders
+For every prop in `Options`, a call site written for react-markdown 10.1.0 renders
 the same HTML after its import changes from `import Markdown from "react-markdown"` to
 `import { Markdown } from "@playmd/react"`, except where
 `docs/reference/react-markdown-parity.md` lists a difference.

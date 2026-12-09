@@ -51,6 +51,17 @@ edit.
   protocol, the exec service.
 - [spike-s0](reference/spike-s0.md): answers to the ten questions of S0, with
   evidence labels and what each changes.
+- [react-markdown-parity](reference/react-markdown-parity.md): every place
+  `@playmd/react` differs from react-markdown 10.1.0, and how the 87 ported
+  cases fare.
+- [bundle-baseline](reference/bundle-baseline.md): the size of core + react at
+  the end of S1, and the command that measures it.
+
+## Specs
+
+- [001-core-react-parity](../specs/001-core-react-parity/spec.md): S1's core
+  pipeline, React renderer and react-markdown parity (Spec Kit: spec, plan,
+  tasks).
 
 ## Other
 
