@@ -13,7 +13,7 @@ and `docs/reference/` describe the intended shape, not shipped code.
 |---|---|
 | Add a package, or change the dependency direction | `ARCHITECTURE.md` |
 | Change how markdown becomes DOM, or draw a poster | `ARCHITECTURE.md`, then ADRs 0008 and 0009 |
-| Start or scope a slice | `docs/product/roadmap.md` |
+| Start or scope a slice | `docs/product/roadmap.md`, then `/speckit-specify` (specs live in `specs/`) |
 | Add or change a block's syntax | `docs/reference/block-format.md`, then ADR 0007 |
 | Touch code execution, the sandbox, kernels or the auto-run policy | `docs/reference/execution-model.md`, then ADRs 0004 and 0005 |
 | Change the `<Markdown>` props or the plugin shape | ADR 0002 |
@@ -111,8 +111,15 @@ shared rule, skill, agent or hook in vibe first, then copy it here. Three
 hooks in `hooks/security/` block dangerous shell commands, unvetted installs
 and reads or writes of secret files; `.claude/settings.json` wires them.
 
-Spec Kit is not installed. Add it with the first slice that has three or more
-tasks (`.claude/skills/docs-architect/references/speckit.md`).
+Spec Kit 1.4.8 is installed: `.specify/` and the `.claude/skills/speckit-*`
+skills come from `specify init --here --integration claude --script sh`, not
+from vibe. The bash scripts run in Git Bash on Windows and need no Python. The
+constitution (`.specify/memory/constitution.md`) holds the gates a plan
+checks; the rules themselves stay in this file and the ADRs. Use a spec for a
+slice or a piece of one with three or more tasks; a bug fix or a one-commit
+change gets none. To refresh, install the CLI with `uv tool install
+specify-cli==<version>` (a release older than 24 hours) and re-run the same
+`init` with `--force`; it overwrites the speckit skills and templates.
 
 Claude Code loads the rules and skills itself. Any other agent: read
 `.claude/rules/common/*.md` once at the start of a session, read the pack for
