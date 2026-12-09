@@ -209,12 +209,48 @@ importers:
       html-url-attributes:
         specifier: 3.0.1
         version: 3.0.1
+      marked:
+        specifier: 18.4.0
+        version: 18.4.0
+      mdast-util-directive:
+        specifier: 3.2.1
+        version: 3.2.1
+      micromark:
+        specifier: 4.0.3
+        version: 4.0.3
+      micromark-factory-space:
+        specifier: 2.1.0
+        version: 2.1.0
+      micromark-factory-whitespace:
+        specifier: 2.0.1
+        version: 2.0.1
+      micromark-util-character:
+        specifier: 2.1.1
+        version: 2.1.1
+      micromark-util-chunked:
+        specifier: 2.0.1
+        version: 2.0.1
+      micromark-util-classify-character:
+        specifier: 2.0.1
+        version: 2.0.1
+      micromark-util-resolve-all:
+        specifier: 2.0.1
+        version: 2.0.1
+      micromark-util-symbol:
+        specifier: 2.0.1
+        version: 2.0.1
+      micromark-util-types:
+        specifier: 2.0.3
+        version: 2.0.3
       remark-parse:
         specifier: 11.0.0
         version: 11.0.0
       remark-rehype:
         specifier: 11.1.2
         version: 11.1.2
+      remend:
+        specifier: 1.5.1
+        version: 1.5.1
       unified:
         specifier: 11.0.5
         version: 11.0.5
@@ -984,6 +1020,14 @@ packages:
   markdown-table@3.1.0:
     resolution: {integrity: sha512-xpeSCdM+B+6P3ncfgaB7FoDbtJ30xAe6Z18TGT7AgXJsHqCElCICZovQqdRMm7kHgpTyYv36EupqewoFFSB8vw==}
 
+  marked@18.4.0:
+    resolution: {integrity: sha512-evbvoaiBPFO2lk2kSkIbrwjPMuX/HjKyefPdZbtwccsJWY91xlLF/SzB5hRsAOwStztmKC09i+IGsUcTYMt//A==}
+    engines: {node: '>= 20'}
+    hasBin: true
+
+  mdast-util-directive@3.2.1:
+    resolution: {integrity: sha512-KAzmHyiPBxPEgX9dh+uk6a9xivmiQIqAvRnQSMm3xkk+iX/EsXEXHT1CTGsMc3jerKDCbQbOgLEejfrUjRTnaw==}
+
   mdast-util-find-and-replace@3.0.5:
     resolution: {integrity: sha512-of3wZLEBWpK8mSYy8wmKnwyxfUKjhCkXxGLz45DVBqfcahTP37LscCK+0oAZh+ReZ5OunPDkB2zdGMIxrojLhw==}
 
@@ -1200,6 +1244,9 @@ packages:
 
   remark-toc@9.0.0:
     resolution: {integrity: sha512-KJ9txbo33GjDAV1baHFze7ij4G8c7SGYoY8Kzsm2gzFpbhL/bSoVpMMzGa3vrNDSWASNd/3ppAqL7cP2zD6JIA==}
+
+  remend@1.5.1:
+    resolution: {integrity: sha512-Mvum2BFoAlLukpqIb5bCzzvjdNQk4w9OasdKEUuVkXTEPlWpiN3pRCbbSgOXWZIxbQFB16YL/s4D7PMnQ3oU5Q==}
 
   rolldown@1.3.4:
     resolution: {integrity: sha512-p2rq4bfBmF0M6yaR8+A89fbkBQynZI2fxUW4G07eq9kpctAkpo7q5BZ4X4Mo4XZ7HHROu33cX9PeopUFN6u+2Q==}
@@ -1975,6 +2022,22 @@ snapshots:
 
   markdown-table@3.1.0: {}
 
+  marked@18.4.0: {}
+
+  mdast-util-directive@3.2.1:
+    dependencies:
+      '@types/mdast': 4.0.4
+      '@types/unist': 3.0.3
+      ccount: 2.0.1
+      devlop: 1.1.0
+      mdast-util-from-markdown: 2.1.0
+      mdast-util-to-markdown: 2.2.6
+      micromark-util-character: 2.1.1
+      parse-entities: 4.0.2
+      stringify-entities: 4.0.5
+    transitivePeerDependencies:
+      - supports-color
+
   mdast-util-find-and-replace@3.0.5:
     dependencies:
       '@types/mdast': 4.0.4
@@ -2448,6 +2511,8 @@ snapshots:
     dependencies:
       '@types/mdast': 4.0.4
       mdast-util-toc: 7.2.0
+
+  remend@1.5.1: {}
 
   rolldown@1.3.4:
     dependencies:
