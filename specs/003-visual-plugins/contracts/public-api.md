@@ -42,6 +42,25 @@ Changed:
 - With no plugin in `plugins`, the output equals S2's, byte for byte (FR-004). The existing
   S1 and S2 suites check this unchanged.
 
+Changed while building (2026-12-10):
+
+- **More exports:**
+  - `resolveTree(options)`: stages 0 to 4 with no host, for `MarkdownAsync`;
+  - `drawAndSeal(host, kind, block, theme?)`: stages 5 and 6 for one block, the one path
+    `toHast` and the browser's `BlockSlot` share, so both derive the same scope (FR-015);
+  - `fallbackElement(kind, input, inline)`: what `BlockSlot` shows when a draw fails;
+  - type `ContainerData`: what a `:::` container leaves on its `div` for a layout kind.
+    Exporting it also makes core's `.d.ts` load the `ElementData.playmd` augmentation, which a
+    plugin built against `dist/` needs.
+- **`CoreOptions.origin`** (`{ offset, line }`): where a streamed block starts in the whole
+  text, so positions, lines and scopes match the non-streaming render.
+- **Block data** sits on `element.data.playmdBlock` (`BlockData`: `block`, and `poster` when
+  drawn), not `data.playmd.block`.
+- **`PosterResult`** is `{ ok: true, poster }` or `{ ok: false, reason }`: a failed draw says
+  why.
+- **The host's cache key** holds the kind's name and a per-instance kind id, and a hash of the
+  source, the language, the display and the attributes, then the theme id.
+
 Never thrown for document content:
 
 - `sanitizeSvg`, `seal`, `parseInfoString` and the host's `draw` return results.
@@ -71,6 +90,12 @@ Changed props:
 - The error box is `div.playmd-error`. It holds the kind, `line <n>`, the reason, and the
   source in `pre`. It has `role="note"`, not an alert, because it is document content.
 - The loading box is `div.playmd-pending`, with `aria-busy="true"` and the source as text.
+- Changed while building: `PlaymdHostProvider` also takes `plugins`. `Markdown` and
+  `MarkdownHooks` hand `BlockSlot` their plugins as a prop. Under Server Components a block
+  rendered by `MarkdownAsync` cannot pass functions to the client, so `BlockSlot` reads them
+  from the provider.
+- Hydrating `MarkdownAsync`'s output with `Markdown` is not supported: the two render a drawn
+  block differently.
 
 Type test (SC-007): `packages/react/test/emit-sealed.test-d.ts` holds
 `// @ts-expect-error` on `emitSealed({ type: "root", children: [] })` and on a `Root`
@@ -90,6 +115,11 @@ export function mathPlugin(options?: { maxSourceLength?: number }): Plugin;
 - `markdown` holds the ported micromark constructs with the dollar rule, `mdast-util-math`'s
   `fromMarkdown`, `fenceMarkers: ["$$"]`, and the dollar `repair` (research R2).
 - `draw` returns `{ format: "trusted-html", engine: "katex" }`.
+- KaTeX runs in `parse`, which keeps the HTML in the spec: only `parse` can turn a
+  `ParseError` into an `error` block with KaTeX's reason and line. `parse` is not called while
+  a block is incomplete, so rule 3 holds. (Changed while building, T029.)
+- An inline formula opened by `$$` has the attribute `display: true` and is typeset in
+  display mode.
 - The consumer imports `katex/dist/katex.min.css` (quickstart).
 
 ## `@playmd/plugin-code`
@@ -115,6 +145,8 @@ export function columnsPlugin(options?: { maxColumns?: number; minColumnWidth?: 
 - It has `syntax: true`.
 - It registers the kind `columns`: container `columns`, `layout`.
 - A `column` outside `columns` is left as S2's plain `div`.
+- Invalid options (`maxColumns` not a positive integer, `minColumnWidth` outside 0 to 100)
+  throw at setup. The type `ColumnsPluginOptions` is exported.
 
 ## `@playmd/plugin-ink`
 
@@ -125,7 +157,8 @@ export function inkPlugin(): Plugin;
 - It has `syntax: true`.
 - It registers the kinds `ink` (node `textDirective`) and `ink-highlight` (node `highlight`),
   both `layout`.
-- The `style` it writes comes from the theme only (FR-021).
+- The `style` it writes comes from the theme only (FR-021). `==x==` takes the palette's yellow
+  background; a colour the theme lacks leaves its span unstyled.
 
 ## Package rules
 

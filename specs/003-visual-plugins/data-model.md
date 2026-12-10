@@ -21,7 +21,11 @@ Extends S1/S2's `Plugin` (`packages/core/src/types.ts`).
 | `micromarkExtensions` | `readonly MicromarkExtension[]?` | Added to the parser after ADR 0007's, before the consumer's `remarkPlugins`. |
 | `fromMarkdownExtensions` | `readonly FromMarkdownExtension[]?` | Added with them. |
 | `fenceMarkers` | `readonly string[]?` | Each is a run of one character, at least 2 long (`"$$"`). The line scanner treats a line that starts with it as a fence opener, and a line of at least as many of the same character as its closer (research R2). |
-| `repair` | `(text: string) => string`? | Runs after `remend` on the last open block only (stage 2). It must return text that starts with the input text (a repair only appends). Core checks this and ignores a result that breaks it. |
+| `repair` | `(text: string) => string`? | Runs after `remend` on the last open block only (stage 2). It must return text that starts with the input text (a repair only appends). Core checks this and ignores a result that breaks it, or one that throws. `repairBlock` takes the list as `repairs`. |
+
+A top-level fence of a plugin marker is one block of the splitter (`splitBlocks` takes the
+markers as `fenceMarkers`): `marked` does not know it, and would cut it at a blank line. Like a
+container, the block ends with its closer line, and it is closed once that line has ended.
 
 ## BlockKind
 
@@ -30,7 +34,7 @@ Replaces S1's two-field `BlockKind`. `Spec` is the kind's typed description.
 | Field | Type | Rule |
 |---|---|---|
 | `name` | `string` | Unique across all plugins (FR-003). Shown in the error box. |
-| `match` | `BlockMatch` | Exactly one of `fence`, `container` or `node`. Two kinds may not claim the same fence language, container kind or node type (FR-003). |
+| `match` | `BlockMatch` | At least one of `fence`, `container` or `node`; a kind that matches nothing throws at setup. Two kinds may not claim the same fence language, container kind or node type (FR-003). |
 | `where` | `"server" \| "browser" \| "both"` | ADR 0008 rule 2. Ignored for a `layout` kind, which runs in stage 4 everywhere. |
 | `parse` | `(input: BlockInput) => ParseResult<Spec>` | Pure: no draw, fetch or run (FR-002). A throw is caught and becomes an `error` (FR-007). |
 | `draw` | `(spec: Spec, context: DrawContext) => Promise<Poster>`? | Stage 5. Exactly one of `draw` or `layout`. |
@@ -41,11 +45,16 @@ Replaces S1's two-field `BlockKind`. `Spec` is the kind's typed description.
 ### BlockMatch
 
 ```ts
-type BlockMatch =
-  | { fence: readonly string[] | "*" }   // code fence languages; "*" = any language the kind's parse accepts
-  | { container: readonly string[] }     // container kinds (S2's ContainerData.kind)
-  | { node: readonly string[] };         // mdast node types: "math", "inlineMath", "textDirective", "highlight"
+interface BlockMatch {
+  fence?: readonly string[] | "*";   // code fence languages; "*" = any language the kind's parse accepts
+  container?: readonly string[];      // container kinds (S2's ContainerData.kind)
+  node?: readonly string[];           // mdast node types: "math", "inlineMath", "textDirective", "highlight"
+}
 ```
+
+Changed while building (T029): the contract's `math` kind takes the `math` fence and the
+`math` node of a `$$` block, so a kind may name fences and node types together. It was a
+union of three single-field shapes.
 
 `"*"` is allowed for one kind only (the code plugin). A named fence language wins over `"*"`:
 `math` goes to the math kind, `python` to code.
@@ -58,7 +67,7 @@ What `parse` and `fallback` receive.
 |---|---|---|
 | `source` | `string` | The body: fence content, container body text, or node value. |
 | `language` | `string?` | For a fence: the first word of the info string. |
-| `attributes` | `Readonly<Record<string, string \| true>>` | Parsed by `parseInfoString` for a fence (ADR 0010). For a container, S2's `ContainerData.attributes`. `true` is a bare flag. |
+| `attributes` | `Readonly<Record<string, string \| true>>` | Parsed by `parseInfoString` for a fence (ADR 0010). For a container, S2's `ContainerData.attributes`. For any other node, its `attributes` object when it has one: a directive's, or one a plugin's from-markdown extension sets (the math plugin sets `{ display: true }` on `$$...$$` inside a paragraph). `true` is a bare flag. |
 | `display` | `"block" \| "inline"` | `inline` for an inline node (`inlineMath`, `textDirective`, `highlight`). |
 | `line` | `number` | 1-based line of the block's first line in the whole document. |
 
@@ -184,6 +193,16 @@ type Poster =
 - A column's `width` attribute must match `^(100|[1-9][0-9]?)(\.[0-9]+)?%$`.
   - Validated with `zod/mini`.
   - An invalid width is ignored, and the column is flexible (US5 scenario 2).
+  - Changed while building: the pattern is narrowed to
+    `^(?:100(?:\.0+)?|[1-9][0-9]?(?:\.[0-9]+)?)%$`, because the one above lets `100.5%` through.
+- A column with a valid width gets `flex: 0 0 <width>%`. A flexible column gets
+  `flex: 1 1 0; min-width: <100 / maxColumns>%`, rounded down to three decimals so that
+  `maxColumns` columns always fit in a row; that minimum is what makes the next column wrap.
+- `maxColumns` must be an integer of at least 1 and `minColumnWidth` a number above 0 and at
+  most 100, checked with `zod/mini`; anything else throws at setup.
+- Ink: a span's `style` is `color` from `palette[name].text` and `background-color` from
+  `palette[name].background`; `==x==` takes `palette.yellow.background`. The palette class
+  names stay on the span.
 
 ## Fixtures
 

@@ -207,8 +207,8 @@ name. A code fence's mdast node does not record whether its fence closed.
 **Finding.**
 
 - Spike S0 (question 8) drew KaTeX and Shiki in plain Node with no DOM [verified].
-- Shiki's JavaScript regex engine needs no WebAssembly [unverified]. Read its type file at
-  install.
+- Shiki's JavaScript regex engine needs no WebAssembly: `@shikijs/engine-javascript` 4.6.1's
+  `dist/*.mjs` never names `WebAssembly` (read at install, T003) [verified].
 - ADR 0008 leaves "where the default server host lives" open.
 - Both hosts in this slice call the same pure engines. They differ in their `side` (for
   `where`) and in where their cache lives.
@@ -258,7 +258,7 @@ name. A code fence's mdast node does not record whether its fence closed.
 - ADR 0009 fixes the rules of `sanitizeSvg` and names `hast-util-from-html` (parse5) and
   `css-tree`.
 - ADR 0009 also left one question open: whether React escapes the text of a `<style>`
-  element, which would break `>` in a selector [unverified at the time]. A probe answers it.
+  element, which would break `>` in a selector. A probe answers it.
   React 19.3.1's `renderToString` of
   `<svg><style>.pm-x > .a { fill: red } .b::after { content: "&" }</style></svg>`
   emits the text unchanged, for a `<style>` inside both `svg` and `div` [verified]. In the
@@ -267,8 +267,12 @@ name. A code fence's mdast node does not record whether its fence closed.
 - KaTeX gives an HTML string. Shiki's `codeToHast` gives hast. Neither output is document text
   inserted raw. KaTeX escapes the formula text, and with `trust: false` it refuses `\href`,
   `\url`, `\includegraphics` and `\htmlClass`, `\htmlId`, `\htmlStyle`, `\htmlData` (spike S0)
-  [verified]. `\color{...}` writes a `style` value, which KaTeX checks against a colour pattern
-  [unverified].
+  [verified]. `\color{...}` writes a `style` value, which KaTeX checks against
+  `/^(#[a-f0-9]{3,4}|#[a-f0-9]{6}|#[a-f0-9]{8}|[a-f0-9]{6}|[a-z]+)$/i` and otherwise throws a
+  `ParseError` (`parseColorGroup` in `katex` 0.19.1 `dist/katex.mjs`) [verified]. An
+  untrusted `\href`, `\url`, `\includegraphics` or `\html*` is not thrown: KaTeX draws the
+  command's name as text in `errorColor` inside the formula (`formatUnsupportedCmd`)
+  [verified].
 
 **Decision.**
 
@@ -330,6 +334,21 @@ name. A code fence's mdast node does not record whether its fence closed.
   It uses `toJsxRuntime` with `space: "svg"` when the root is `svg`. It is exported for the
   type test and for S3b, not for consumers.
 
+**Changed while building (T036 to T038).**
+
+- Hydrating `MarkdownAsync`'s HTML with a client `Markdown` is not a supported pairing. The
+  client has no poster for its first render, so the two would differ. The supported paths are
+  the two above: `MarkdownAsync` as a Server Component, where a drawn block is plain elements
+  and nothing hydrates, and `Markdown` on both sides, where both render the source and the
+  browser draws after hydration. `hydrate-posters.test.tsx` tests these two; T037's first
+  wording asked for the unsupported pairing.
+- The math plugin runs KaTeX in `parse` (see the contract), so it keeps a bounded memo of
+  `parse` results (500 formulas per plugin instance): the same formula rendered again does
+  not run KaTeX again (US3 scenario 4).
+- The test of equal trees through both hosts with the real plugins is
+  `packages/react/test/same-tree.test.ts`: core's tests cannot import the plugins (core's
+  `rootDir`), and the react package sees both.
+
 **Alternatives.**
 
 - Use `use()` with a promise in `Markdown` to draw during render: rejected. The promise must
@@ -351,8 +370,9 @@ name. A code fence's mdast node does not record whether its fence closed.
 
   The MathML part carries the source as its `annotation`, which is the accessible text
   (US1 scenario 1). An empty or whitespace-only source draws an empty math block and calls no
-  engine. The KaTeX CSS and fonts are the consumer's import, as the quickstart notes. Option
-  names are checked against `katex`'s `.d.ts` at install [unverified].
+  engine. The KaTeX CSS and fonts are the consumer's import, as the quickstart notes. The option
+  names are those of `katex` 0.19.1's `types/katex.d.ts` (`KatexOptions`, `ParseError`)
+  [verified].
 - **Shiki**, through `createHighlighterCore` from `@shikijs/core` and
   `createJavaScriptRegexEngine` from `@shikijs/engine-javascript`.
   - Languages come from a curated map of about 30 names (with aliases) to
@@ -364,8 +384,8 @@ name. A code fence's mdast node does not record whether its fence closed.
   - Colours: the plugin builds a Shiki theme object from `EngineTheme.code` (missing roles
     fall back to palette entries) and passes it to `createHighlighterCore`. Shiki takes a
     theme as a plain object, so no bundled Shiki theme is used and no colour comes from the
-    plugin itself (FR-022). If `@shikijs/core` exports `createCssVariablesTheme`
-    [unverified], the plugin may use it instead and set the variables from the same
+    plugin itself (FR-022). `@shikijs/core` 4.6.1 also exports `createCssVariablesTheme`
+    [verified]; the plugin may use it instead and set the variables from the same
     `EngineTheme.code`.
 
 **Alternatives.**
@@ -438,6 +458,21 @@ name. A code fence's mdast node does not record whether its fence closed.
 - If no Chrome or Edge is found, the script fails closed: it exits non-zero with the message
   "Install Chrome or Edge, or set PLAYMD_BROWSER to a Chromium executable". A run where the
   suite never ran must not count as a pass.
+
+**Changed while building (T033, T034).**
+
+- The suite lives in `packages/react/test-browser/`, not `packages/core/test-browser/`. Its page
+  renders with `react-dom/client`, and the gate forbids React anywhere in `packages/core/**`.
+  The output path it tests, `emitSealed`, is React's anyway.
+- The control writes the payload into the page's HTML on the server (`/raw.html`), not with
+  `innerHTML`. `innerHTML` never runs a `<script>`, and a `<script>` in a fragment made by
+  `createContextualFragment` did not run either in Chrome 158: `script-element` made no
+  request. Written into the HTML, the control matches ADR 0009's table exactly (20 payloads
+  made requests, 2 changed page CSS, 1 set a global), with Chrome 158.0.8127.108 [verified].
+- Turning off the attribute allowlist did not make the sealed run fail: React 19 does not set
+  an event handler given as a string, and blocks `javascript:` URLs. The unit tests pin the
+  allowlist; the browser suite checks the whole path. Letting CSS `url()` through did make it
+  fail (`style-css-url`, `style-font-face-remote`).
 
 **Alternatives.**
 

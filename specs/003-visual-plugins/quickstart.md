@@ -21,6 +21,7 @@ pnpm verify          # lint, typecheck (includes the SealedTree type test), vite
 pnpm build
 pnpm --filter @playmd/react measure:bundle
 pnpm --filter @playmd/react measure:render
+pnpm --filter @playmd/react measure:posters
 ```
 
 `pnpm verify` is green, and the two measurements are recorded in
@@ -36,10 +37,10 @@ pnpm --filter @playmd/react measure:render
 | 4 | Hostile suite (US2, SC-003) | `pnpm test:browser` | Control: 20 labels hit, CSS changed by 2, the global set by 1, as ADR 0009 recorded. Sealed: 0, 0, 0, and nothing outside the root. The 4 benign SVGs keep what they need. |
 | 5 | Corpus (SC-004) | `packages/core/test/sanitize-svg.test.ts` | 20 of 20 accepted. `dropped` equals `fixtures/sanitize-svg/dropped.json` exactly. |
 | 6 | Unsealed tree refused (SC-007) | `pnpm typecheck` | `emit-sealed.test-d.ts` compiles only because its `@ts-expect-error` lines are errors. |
-| 7 | Server and browser agree (US3, SC-002) | `packages/core/test/hosts.test.ts` | `toHast(allBlocks)` through both hosts gives equal trees, scopes included. A test kind with `where: "browser"` shows its fallback through the server host. |
+| 7 | Server and browser agree (US3, SC-002) | `packages/core/test/hosts.test.ts` (test kinds); `packages/react/test/same-tree.test.ts` (the real math and code plugins, two themes) | `toHast(allBlocks)` through both hosts gives equal trees, scopes included. A test kind with `where: "browser"` shows its fallback through the server host. |
 | 8 | Cache (US3 scenario 4) | `hosts.test.ts` with a counting test kind | The second draw of the same block and theme calls the engine 0 times. A new theme calls it once. |
 | 9 | Streaming draws nothing (US4, SC-005) | `packages/react/test/streaming-posters.test.tsx`: `all-blocks.md` fed one character at a time with every plugin on, with counting doubles of `draw` | 0 calls while `isStreaming`. After it ends, exactly one call per visual block. |
-| 10 | Error boxes (SC-008) | `packages/core/test/resolve.test.ts` on `errors.md` | Each invalid block is an `error` with kind, line and reason, and the blocks around it render. |
+| 10 | Error boxes (SC-008) | `packages/plugin-math/test/math.test.ts` on `errors.md` (KaTeX); `packages/core/test/resolve.test.ts` for attributes a kind does not know | Each invalid block is an `error` with kind, line and reason, and the blocks around it render. |
 | 11 | Columns and ink follow the theme (US5) | `packages/plugin-columns/test/`, `packages/plugin-ink/test/` | Widths and wrapping as configured. Colours change with the theme. No `style`, `on*` or non-palette class from the document reaches the output. |
 | 12 | Bundle (US6, SC-006) | `packages/react/test/bundle.test.ts` | The `math-only` initial chunk has no `shiki`, `@shikijs`, `pyodide`, `codemirror`, `echarts` or other plugin modules. In `code-only`, the Python grammar is a separate chunk. |
 

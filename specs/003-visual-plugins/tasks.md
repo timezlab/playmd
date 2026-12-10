@@ -47,7 +47,7 @@ old-lock/new-lock comparison used in S1 and S2.
 
 **Purpose**: packages, dependencies, gates and fixtures
 
-- [ ] T001 Create the package skeletons:
+- [X] T001 Create the package skeletons:
   - `packages/plugin-math`, `packages/plugin-code`, `packages/plugin-columns` and
     `packages/plugin-ink`;
   - in each: `package.json` (`@playmd/plugin-*`, `private`, `type: module`,
@@ -55,13 +55,13 @@ old-lock/new-lock comparison used in S1 and S2.
     packages/core/package.json, a dependency on `@playmd/core` `workspace:*`);
   - in each: `tsconfig.json` and `tsconfig.test.json` extending tsconfig.base.json with
     `lib: ["es2024"]`, and `src/index.ts` with no exports yet.
-- [ ] T002 Extend the no-DOM, no-React gate to `packages/plugin-*/**`:
+- [X] T002 Extend the no-DOM, no-React gate to `packages/plugin-*/**`:
   - in biome.json, the `noRestrictedImports` override and the `node:` rule that core has;
   - in packages/core/test/gates.test.ts, a probe in each plugin package that must fail lint
     and `tsc`;
   - in vitest.config.ts, the four source aliases (the existing `include` pattern already
     covers the new packages).
-- [ ] T003 Add the dependencies after the checks above (research R1), each pinned exactly:
+- [X] T003 Add the dependencies after the checks above (research R1), each pinned exactly:
   - packages/core/package.json: `hast-util-from-html` 2.1.0 and `css-tree` 3.2.1 (with
     `@types/css-tree` if the package ships no types);
   - packages/plugin-math/package.json: `katex` 0.19.1 and `mdast-util-math` 3.0.0;
@@ -79,7 +79,7 @@ old-lock/new-lock comparison used in S1 and S2.
     `createJavaScriptRegexEngine`);
   - read KaTeX's handling of untrusted commands (`\href`, `\htmlClass`) with `trust: false`:
     thrown, or drawn as an error inside the formula. Record the answer in research.md R8.
-- [ ] T004 [P] Write the fixtures in packages/core/test/fixtures/blocks/:
+- [X] T004 [P] Write the fixtures in packages/core/test/fixtures/blocks/:
   - `math.md`, `code.md`, `columns.md`, `ink.md`, `errors.md` and `all-blocks.md`, with the
     content listed in data-model.md Fixtures;
   - `math.md` holds at least 5 price forms (`$5`, `$5 and $10`, `$ 5`, `$20,000 and $30,000`,
@@ -98,14 +98,14 @@ No real engine yet.
 
 ### Tests for the foundation
 
-- [ ] T005 [P] Write packages/core/test/plugins.test.ts. With a plugin name listed twice
+- [X] T005 [P] Write packages/core/test/plugins.test.ts. With a plugin name listed twice
   (data-model.md `Plugin.name`), two kinds with one name (`BlockKind.name`), or two kinds
   matching one fence language, container or node (`BlockKind.match`), `isSyntaxOn` throws.
   The message names both plugins, in the wording of contracts/public-api.md. One kind with
   `fence: "*"` and one with `fence: ["math"]` do not conflict. A kind with both `draw` and
   `layout`, or with neither, throws at setup (data-model.md `BlockKind.draw`,
   `BlockKind.layout`).
-- [ ] T006 [P] Write packages/core/test/info-string.test.ts for `parseInfoString`
+- [X] T006 [P] Write packages/core/test/info-string.test.ts for `parseInfoString`
   (data-model.md InfoString):
   - `python {run=auto kernel="py 3" flag}`;
   - a language with no list, and a list with no language;
@@ -113,12 +113,12 @@ No real engine yet.
     `attributes` is empty;
   - quoted values containing `\"`;
   - 2,000 seeded random strings, none of which throws.
-- [ ] T007 [P] Write packages/core/test/theme.test.ts:
+- [X] T007 [P] Write packages/core/test/theme.test.ts:
   - `themeId` is equal for two themes with the same values in a different key order, and
     differs when one colour differs (data-model.md `EngineTheme`);
   - `scopeOf` returns lowercase, at most 14 characters, starts with `pm-`, and is stable for
     the same input and different for another `position` (data-model.md Scope).
-- [ ] T008 [P] Write packages/core/test/resolve.test.ts with test-double kinds (a fence kind, a
+- [X] T008 [P] Write packages/core/test/resolve.test.ts with test-double kinds (a fence kind, a
   container kind, a `layout` kind, and a kind whose `parse` throws):
   - a matched fence becomes `playmd-block` holding `ready`, with `position` and
     `attributesKey` per data-model.md `ResolvedBlock`;
@@ -133,7 +133,7 @@ No real engine yet.
     large to draw";
   - with no plugin, the output equals S2's for every file in fixtures/streaming (FR-004);
   - `playmd-block` survives `allowedElements: ["p"]`.
-- [ ] T009 [P] Write packages/core/test/hosts.test.ts (foundation part) with a counting
+- [X] T009 [P] Write packages/core/test/hosts.test.ts (foundation part) with a counting
   test-double kind that returns a `trusted-hast` poster:
   - `where: "browser"` through `createServerHost` gives the fallback and 0 draws (FR-009);
   - a throwing or rejecting `draw` gives the fallback, and `toHast` resolves;
@@ -145,7 +145,7 @@ No real engine yet.
   - a kind whose `draw` returns an `svg` poster that `sanitizeSvg` rejects (two roots; over
     2,000,000 characters) shows `pre.playmd-fallback` with its source, and no element of the
     raw SVG is in the tree (FR-013). This case goes red until T035.
-- [ ] T010 [P] Write packages/core/test/seal-trusted.test.ts for `seal` with `trusted-html` and
+- [X] T010 [P] Write packages/core/test/seal-trusted.test.ts for `seal` with `trusted-html` and
   `trusted-hast` (research R6):
   - `script`, `style`, `iframe`, `object`, `embed`, `foreignObject`, `link` and `meta` are
     dropped;
@@ -154,10 +154,10 @@ No real engine yet.
   - a `style` value holding `url(`, `expression(`, `@import`, `\` or `<` is dropped;
   - KaTeX-shaped `style="height:1em;vertical-align:-0.25em"` is kept;
   - `isSealed` is true for the result and false for an equal tree built by hand.
-- [ ] T011 [P] Write packages/react/test/emit-sealed.test-d.ts: `// @ts-expect-error` on
+- [X] T011 [P] Write packages/react/test/emit-sealed.test-d.ts: `// @ts-expect-error` on
   `emitSealed({ type: "root", children: [] })` and on a variable typed `Root` (SC-007).
   Make sure `pnpm typecheck` includes `*.test-d.ts` in packages/react/tsconfig.test.json.
-- [ ] T012 [P] Write packages/react/test/block-slot.test.tsx with a test-double plugin:
+- [X] T012 [P] Write packages/react/test/block-slot.test.tsx with a test-double plugin:
   - `Markdown` shows `div.playmd-pending` for `pending`, and `div.playmd-error` with kind,
     `line <n>`, reason and source for `error` (contracts/public-api.md);
   - for `ready`, it shows the source with `playmd-drawing`, then the sealed poster after the
@@ -169,7 +169,7 @@ No real engine yet.
 
 ### Implementation for the foundation
 
-- [ ] T013 Extend packages/core/src/types.ts:
+- [X] T013 Extend packages/core/src/types.ts:
   - `Plugin.markdown`, with `MarkdownExtension.micromarkExtensions`,
     `fromMarkdownExtensions`, `fenceMarkers` and `repair`;
   - `BlockKind` with `match`, `where`, `parse`, `draw`, `layout`, `fallback` and `limits`;
@@ -179,7 +179,7 @@ No real engine yet.
 
   Follow data-model.md for each of these, exactly. Keep S1's `BlockKind.name` and
   `where`.
-- [ ] T014 Write `resolvePlugins` in packages/core/src/plugins.ts. It covers:
+- [X] T014 Write `resolvePlugins` in packages/core/src/plugins.ts. It covers:
   - the S2 entry check;
   - the duplicate checks of data-model.md `Plugin.name`, `BlockKind.name` and
     `BlockKind.match`;
@@ -190,9 +190,9 @@ No real engine yet.
 
   Memoize it per options object (a `WeakMap`) and call it from `isSyntaxOn`. Continue until
   T005 passes.
-- [ ] T015 [P] Write packages/core/src/info-string.ts (`parseInfoString`, data-model.md
+- [X] T015 [P] Write packages/core/src/info-string.ts (`parseInfoString`, data-model.md
   InfoString) and export it, until T006 passes.
-- [ ] T016 [P] Write the following and export them per contracts/public-api.md, until T007
+- [X] T016 [P] Write the following and export them per contracts/public-api.md, until T007
   passes:
   - packages/core/src/hash.ts (`cyrb53`, base 36);
   - packages/core/src/theme.ts (`EngineTheme`, `PaletteColor`, frozen `defaultLightTheme`
@@ -200,10 +200,10 @@ No real engine yet.
   - packages/core/src/seal/scope.ts (`scopeOf`).
 
   Follow data-model.md `EngineTheme` and Scope.
-- [ ] T017 Write packages/core/src/resolve/fence-closed.ts. It decides whether a `code` node's
+- [X] T017 Write packages/core/src/resolve/fence-closed.ts. It decides whether a `code` node's
   source slice ends with a closing fence, using `fenceOpener` and `closesFence` from
   split/line-scanner.ts.
-- [ ] T018 Write packages/core/src/resolve/block-handlers.ts and
+- [X] T018 Write packages/core/src/resolve/block-handlers.ts and
   packages/core/src/resolve/resolve-blocks.ts:
   - `remark-rehype` handlers turn matched `code`, `containerDirective` and plugin node types
     into `playmd-block` or `playmd-inline`, with the source as a text child;
@@ -217,9 +217,9 @@ No real engine yet.
   - `layout` kinds apply children first, given `CoreOptions.theme` or `defaultLightTheme`.
 
   Wire both into packages/core/src/create-processor.ts. A consumer's own handlers still win.
-- [ ] T019 Make packages/core/src/filter-tree.ts keep `playmd-block` and `playmd-inline`
+- [X] T019 Make packages/core/src/filter-tree.ts keep `playmd-block` and `playmd-inline`
   whatever the filter props say (research R4). Continue until T008 passes.
-- [ ] T020 Write packages/core/src/seal/sealed.ts and packages/core/src/seal/seal-trusted.ts:
+- [X] T020 Write packages/core/src/seal/sealed.ts and packages/core/src/seal/seal-trusted.ts:
   - `sealed.ts`: the `unique symbol` brand, the `WeakSet` and `isSealed`;
   - `seal-trusted.ts`: `trusted-html` parsed with `hast-util-from-html` in fragment mode,
     then the guard of research R6;
@@ -227,7 +227,7 @@ No real engine yet.
     `{ ok: false, reason: "sanitizeSvg not built yet" }` until T035.
 
   Continue until T010 passes.
-- [ ] T021 Write packages/core/src/host/lru.ts and packages/core/src/host/create-host.ts:
+- [X] T021 Write packages/core/src/host/lru.ts and packages/core/src/host/create-host.ts:
   - `createServerHost` and `createBrowserHost`, per data-model.md `RenderHost.side`, `theme`,
     `draw` and `cacheSize`;
   - a kind draws only where data-model.md `BlockKind.where` allows the host's `side`;
@@ -238,7 +238,7 @@ No real engine yet.
   In packages/core/src/to-hast.ts: when `host` is set, `toHast` draws every `ready` block,
   seals it with `scopeOf`, and puts the sealed tree in the block's `data.playmd.poster`. A
   failed draw or seal sets the fallback. Export per the contract, until T009 passes.
-- [ ] T022 Write the React side:
+- [X] T022 Write the React side:
   - packages/react/src/emit-sealed.ts: `toJsxRuntime` with `space: "svg"` for an `svg` root,
     and the run-time `isSealed` check;
   - packages/react/src/host-context.tsx (`"use client"`): `PlaymdHostProvider`, and a default
@@ -248,7 +248,7 @@ No real engine yet.
 
   Register `BlockSlot` for both tag names in packages/react/src/to-react.ts, and throw on a
   consumer component named after either.
-- [ ] T023 Add `host` and `theme` to `MarkdownAsync` in packages/react/src/markdown-async.ts,
+- [X] T023 Add `host` and `theme` to `MarkdownAsync` in packages/react/src/markdown-async.ts,
   and `theme` to `Markdown` and `MarkdownHooks`. Export `PlaymdHostProvider` and `emitSealed`
   from packages/react/src/index.ts. Update the public-API list in
   packages/react/test/react-markdown-parity.test.tsx and the new
@@ -267,7 +267,7 @@ HTML. Prices stay text.
 
 ### Tests for User Story 1
 
-- [ ] T024 [P] [US1] Write packages/plugin-math/test/dollars.test.ts on fixtures/blocks/math.md:
+- [X] T024 [P] [US1] Write packages/plugin-math/test/dollars.test.ts on fixtures/blocks/math.md:
   - every `$...$` becomes `playmd-inline` of kind `math-inline`;
   - `$$...$$` inside a paragraph is `math-inline` with display;
   - a `$$` fence is `playmd-block`;
@@ -278,7 +278,7 @@ HTML. Prices stay text.
     `MarkdownExtension.fenceMarkers`);
   - `repairBlock` with the plugin's repair closes `the energy $E = mc` and leaves
     `it costs $5 and` unchanged (data-model.md `MarkdownExtension.repair`).
-- [ ] T025 [P] [US1] Write packages/plugin-math/test/math.test.ts:
+- [X] T025 [P] [US1] Write packages/plugin-math/test/math.test.ts:
   - through `createServerHost`, `toHast` yields `.katex` markup, and the MathML `annotation`
     holds the source (US1 scenario 1);
   - an empty block draws empty with no engine call;
@@ -288,7 +288,7 @@ HTML. Prices stay text.
   - `\color{red}` keeps a colour style;
   - `\frac{` is `error` with KaTeX's reason;
   - a 20,001-character formula is `fallback`.
-- [ ] T026 [P] [US1] Write packages/plugin-code/test/code.test.ts:
+- [X] T026 [P] [US1] Write packages/plugin-code/test/code.test.ts:
   - `python` and `ts` fences yield a Shiki `pre` with coloured spans, and the code text is
     unchanged (the text content equals the source);
   - an unknown language, no language, and attributes only each give a plain `pre > code`
@@ -298,14 +298,14 @@ HTML. Prices stay text.
   - a consumer's `languages` map replaces the built-in one;
   - two themes with different `EngineTheme.code` colours give different token colours for the
     same fence, and no colour in the output is absent from the theme (FR-022).
-- [ ] T027 [P] [US1] Write packages/react/test/server-posters.test.tsx: `renderToString` of
+- [X] T027 [P] [US1] Write packages/react/test/server-posters.test.tsx: `renderToString` of
   `await MarkdownAsync` on all-blocks.md, with the math and code plugins and
   `createServerHost()`, holds every formula and coloured code block, with no `playmd-drawing`
   (SC-001).
 
 ### Implementation for User Story 1
 
-- [ ] T028 [US1] Port into packages/plugin-math/src/syntax/:
+- [X] T028 [US1] Port into packages/plugin-math/src/syntax/:
   - `math-text.ts` and `math-flow.ts` from `micromark-extension-math` 3.1.0 `dev/lib`, each
     with its MIT header;
   - add Pandoc's dollar rule and inline `$$` (research R2);
@@ -316,7 +316,7 @@ HTML. Prices stay text.
   (a run of one character, at least 2 long; a closer of at least as many). Add `repairs` to packages/core/src/repair-block.ts,
   with the "only appends" check of data-model.md `MarkdownExtension.repair`. Continue until
   T024 passes.
-- [ ] T029 [US1] Write packages/plugin-math/src/math-plugin.ts:
+- [X] T029 [US1] Write packages/plugin-math/src/math-plugin.ts:
   - `mathPlugin(options)` with the kinds `math` and `math-inline` (contracts/public-api.md);
   - `parse` takes the source string;
   - `draw` calls `katex.renderToString` with the options of research R8 and returns
@@ -325,7 +325,7 @@ HTML. Prices stay text.
   - `limits.maxSourceLength` is 20,000.
 
   Continue until T025 passes.
-- [ ] T030 [US1] Write packages/plugin-code/src/languages.ts (the curated map of research R8,
+- [X] T030 [US1] Write packages/plugin-code/src/languages.ts (the curated map of research R8,
   as dynamic imports of `@shikijs/langs/<name>`) and packages/plugin-code/src/code-plugin.ts:
   - `createHighlighterCore` with the JS regex engine, created once per plugin instance;
   - `codeToHast`, returned as `trusted-hast`;
@@ -347,7 +347,7 @@ HTML. Prices stay text.
 
 ### Tests for User Story 2
 
-- [ ] T031 [P] [US2] Write packages/core/test/sanitize-svg.test.ts, one `describe` per ADR 0009
+- [X] T031 [P] [US2] Write packages/core/test/sanitize-svg.test.ts, one `describe` per ADR 0009
   rule 1 to 8:
   - exactly one root `svg`, and a second root is rejected;
   - the 37 elements, with dropped subtrees;
@@ -360,9 +360,9 @@ HTML. Prices stay text.
   - the 4 `benignChecks` keep their link, mailto, gradient and image;
   - the 20 corpus files are accepted (their seal time is measured in T054), and `dropped` equals
     fixtures/sanitize-svg/dropped.json exactly (data-model.md `SealedTree.dropped`, FR-017).
-- [ ] T032 [P] [US2] Write packages/core/test/fixtures/sanitize-svg/dropped.json from the README's S0
+- [X] T032 [P] [US2] Write packages/core/test/fixtures/sanitize-svg/dropped.json from the README's S0
   list (research R14). Each entry is listed in the README or explained in the commit message.
-- [ ] T033 [P] [US2] Write packages/core/test-browser/page/ (vite entry, `react-dom/client`,
+- [X] T033 [P] [US2] Write packages/core/test-browser/page/ (vite entry, `react-dom/client`,
   `emitSealed`, a raw sink for the control that sets the payload string as `innerHTML` of a
   container as the S0 prototype did, kept in `test-browser/page/` and never exported, a canary
   element with D2's class names)
@@ -370,7 +370,7 @@ HTML. Prices stay text.
   - a Node HTTP server on `127.0.0.1:18112` counting `/hit` labels and serving the built page;
   - `playwright-core` with `channel: "chrome"`, then `msedge`, then `PLAYMD_BROWSER`;
   - with none found, it exits non-zero with the message of research R10.
-- [ ] T034 [US2] Write packages/core/test-browser/hostile.spec.mjs. For each of the 31 payloads
+- [X] T034 [US2] Write packages/core/test-browser/hostile.spec.mjs. For each of the 31 payloads
   on a fresh page: render, hover, click, wait 500 ms, then run two checks.
   - Control (raw): every hit label, CSS change and global that ADR 0009 recorded appears
     (20, 2, 1). A label beyond that list, or a missing one, fails the run and is recorded in
@@ -383,7 +383,7 @@ HTML. Prices stay text.
 
 ### Implementation for User Story 2
 
-- [ ] T035 [US2] Write packages/core/src/seal/svg-allowlists.ts,
+- [X] T035 [US2] Write packages/core/src/seal/svg-allowlists.ts,
   packages/core/src/seal/sanitize-css.ts (css-tree) and packages/core/src/seal/sanitize-svg.ts,
   per ADR 0009 rules 1 to 8. Return `dropped` per data-model.md SealedTree. Wire the `svg` case
   of `seal`, and export `sanitizeSvg`. Continue until T031 and T034 pass.
@@ -400,21 +400,21 @@ HTML. Prices stay text.
 
 ### Tests for User Story 3
 
-- [ ] T036 [P] [US3] Extend packages/core/test/hosts.test.ts:
+- [X] T036 [P] [US3] Extend packages/core/test/hosts.test.ts:
   - `toHast(all-blocks.md)` with the math and code plugins, through `createServerHost` and
     through `createBrowserHost` with the same theme, gives equal trees, scopes and posters
     included (SC-002, FR-011, FR-015);
   - a test kind with `where: "browser"` shows its source in `pre.playmd-fallback` through the
     server host, and is drawn through the browser host (US3 scenario 2);
   - a math block drawn twice calls KaTeX once (US3 scenario 4).
-- [ ] T037 [P] [US3] Write packages/react/test/hydrate-posters.test.tsx:
+- [X] T037 [P] [US3] Write packages/react/test/hydrate-posters.test.tsx:
   - the HTML of `MarkdownAsync` with a server host, hydrated with `hydrateRoot` and `Markdown`
     on the same text, gives no hydration mismatch;
   - `BlockSlot` emits the server poster without calling `draw`.
 
 ### Implementation for User Story 3
 
-- [ ] T038 [US3] Fix whatever T036 and T037 expose in packages/core/src/host/create-host.ts,
+- [X] T038 [US3] Fix whatever T036 and T037 expose in packages/core/src/host/create-host.ts,
   packages/core/src/to-hast.ts or packages/react/src/block-slot.tsx. Typical causes:
   - a scope taken from a block-relative position;
   - a poster not carried through hydration.
@@ -433,22 +433,24 @@ HTML. Prices stay text.
 
 ### Tests for User Story 4
 
-- [ ] T039 [P] [US4] Write packages/react/test/streaming-posters.test.tsx:
+- [X] T039 [P] [US4] Write packages/react/test/streaming-posters.test.tsx:
   - all-blocks.md is fed one character at a time with every plugin on, with counting doubles
     wrapped around the real `draw` functions;
   - 0 calls while `isStreaming` (SC-005);
   - after it is cleared, exactly one call per visual block;
   - no `div.playmd-error` appears on any prefix (US4 scenario 2);
   - the final HTML equals a non-streaming render of the full text.
-- [ ] T040 [P] [US4] Extend packages/core/test/resolve.test.ts on errors.md:
+- [X] T040 [P] [US4] Extend packages/core/test/resolve.test.ts on errors.md:
   - each invalid block is `error` with kind, document line and reason, and the blocks around
     it are present (SC-008);
   - a kind that declares unknown attributes an error reports them;
   - a kind that ignores them copies none to the output (US4 scenario 4).
+  Done: the attribute cases are in resolve.test.ts with test doubles; errors.md itself needs
+  KaTeX, which core cannot import, so its case is in packages/plugin-math/test/math.test.ts.
 
 ### Implementation for User Story 4
 
-- [ ] T041 [US4] In packages/react/src/streaming-markdown.tsx:
+- [X] T041 [US4] In packages/react/src/streaming-markdown.tsx:
   - pass `incomplete` per block;
   - add `Block.start` to the positions of each block's tree, so scopes match the
     non-streaming render (data-model.md `ResolvedBlock.position`, research R5);
@@ -468,7 +470,7 @@ HTML. Prices stay text.
 
 ### Tests for User Story 5
 
-- [ ] T042 [P] [US5] Write packages/plugin-columns/test/columns.test.ts on columns.md:
+- [X] T042 [P] [US5] Write packages/plugin-columns/test/columns.test.ts on columns.md:
   - `width="40%"` and `width="60%"` become `flex: 0 0 40%` and `flex: 0 0 60%` in a flex row;
   - an invalid width (`0%`, `120%`, `40px`, `abc`) leaves the column flexible (data-model.md
     ColumnsOptions, column `width`);
@@ -477,7 +479,7 @@ HTML. Prices stay text.
   - nested columns lay out at each level;
   - a stray `column` stays a plain `div`;
   - nothing throws.
-- [ ] T043 [P] [US5] Write packages/plugin-ink/test/ink.test.ts on ink.md:
+- [X] T043 [P] [US5] Write packages/plugin-ink/test/ink.test.ts on ink.md:
   - each palette colour and `bg-` colour, and `==x==`, gets `color` or `background-color`
     from the theme (data-model.md `EngineTheme.palette`);
   - a second theme gives the second theme's values;
@@ -487,11 +489,11 @@ HTML. Prices stay text.
 
 ### Implementation for User Story 5
 
-- [ ] T044 [P] [US5] Write packages/plugin-columns/src/columns-plugin.ts: `columnsPlugin`, with
+- [X] T044 [P] [US5] Write packages/plugin-columns/src/columns-plugin.ts: `columnsPlugin`, with
   `syntax: true` and a `layout` kind on container `columns`. It validates `width` with
   `zod/mini`, per data-model.md ColumnsOptions `maxColumns` and `minColumnWidth`. Continue
   until T042 passes.
-- [ ] T045 [P] [US5] Write packages/plugin-ink/src/ink-plugin.ts: `inkPlugin`, with
+- [X] T045 [P] [US5] Write packages/plugin-ink/src/ink-plugin.ts: `inkPlugin`, with
   `syntax: true` and the `layout` kinds `ink` and `ink-highlight`, whose styles come from
   `LayoutContext.theme`. Continue until T043 passes.
 
@@ -505,9 +507,9 @@ HTML. Prices stay text.
 
 **Independent Test**: quickstart scenario 12.
 
-- [ ] T046 [P] [US6] Write packages/react/scripts/entries/math-only.js, code-only.js and all.js.
+- [X] T046 [P] [US6] Write packages/react/scripts/entries/math-only.js, code-only.js and all.js.
   Make packages/react/scripts/measure-bundle.mjs build and report each entry (research R12).
-- [ ] T047 [US6] Write packages/react/test/bundle.test.ts:
+- [X] T047 [US6] Write packages/react/test/bundle.test.ts:
   - vite builds `math-only` with the source aliases;
   - the initial chunk's module ids hold none of `pyodide`, `codemirror`, `echarts`, `shiki`,
     `@shikijs`, `plugin-code`, `plugin-columns` or `plugin-ink` (SC-006, FR-025);
@@ -521,29 +523,29 @@ HTML. Prices stay text.
 
 ## Phase 9: Polish & Cross-Cutting Concerns
 
-- [ ] T048 [P] Write docs/decisions/0010-code-fence-info-strings.md: the language first and a
+- [X] T048 [P] Write docs/decisions/0010-code-fence-info-strings.md: the language first and a
   bare key as a flag; fenced divs and spans keep Pandoc's form; the reasons (agents and
   GitHub write ```` ```lang ````). Delete the info-string entry from docs/tech-debt.md in the
   same change (FR-024).
-- [ ] T049 [P] Append to docs/decisions/0008-render-pipeline-stages-owners-and-hosts.md the
+- [X] T049 [P] Append to docs/decisions/0008-render-pipeline-stages-owners-and-hosts.md the
   amendment of 2026-12-09:
   - the hosts live in core;
   - the scope inputs are the source, the theme id and the absolute position;
   - Electron's main process stays open.
-- [ ] T050 [P] Split S3 into S3a and S3b in docs/product/roadmap.md, assigning each "Done when"
+- [X] T050 [P] Split S3 into S3a and S3b in docs/product/roadmap.md, assigning each "Done when"
   line as in plan.md's Constitution Check (FR-026).
-- [ ] T051 [P] Update docs/reference/block-format.md:
+- [X] T051 [P] Update docs/reference/block-format.md:
   - the `math` fence, `$` and `$$` with the dollar rule;
   - code fences and their info string (ADR 0010);
   - the `columns` and `column` attributes and limits;
   - ink's theme mapping;
   - the "proposed" status for the static kinds of this slice.
-- [ ] T052 [P] Update docs/reference/react-markdown-parity.md: the reserved tag names
+- [X] T052 [P] Update docs/reference/react-markdown-parity.md: the reserved tag names
   `playmd-block` and `playmd-inline`, their bypass of the filter props, and the new
   `MarkdownAsync` `host` and `theme` props.
-- [ ] T053 [P] Add `micromark-extension-math` 3.1.0 to Reused code in
+- [X] T053 [P] Add `micromark-extension-math` 3.1.0 to Reused code in
   docs/reference/prior-art.md, with the files ported and the change made.
-- [ ] T054 Measure, with production React:
+- [X] T054 Measure, with production React:
   - KaTeX and Shiki time for blocks of 1, 5, 20 and 100 KB, to confirm or change the caps of
     research R11;
   - the S2 render cost with no plugins (no more than 10% over S2's);
@@ -551,11 +553,11 @@ HTML. Prices stay text.
 
   Record both in docs/reference/render-cost.md. Record the four bundle sizes beside S2's in
   docs/reference/bundle-baseline.md (SC-009).
-- [ ] T055 Update the status line and stages 4 to 7 "as built" in AGENTS.md and ARCHITECTURE.md:
+- [X] T055 Update the status line and stages 4 to 7 "as built" in AGENTS.md and ARCHITECTURE.md:
   - the hosts live in core;
   - the install list in AGENTS.md "Stack";
   - the KaTeX CSS note.
-- [ ] T056 Run `pnpm verify` (including `test:browser`) and `pnpm build`. Walk quickstart.md's
+- [X] T056 Run `pnpm verify` (including `test:browser`) and `pnpm build`. Walk quickstart.md's
   12 scenarios, and mark each task done only after verify is green.
 
 ---

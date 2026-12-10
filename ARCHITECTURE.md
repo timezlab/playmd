@@ -1,9 +1,12 @@
 # Architecture
 
-**Intended shape, 2026-12-09. Built so far (S1, S2): `packages/core` runs stages 0 to 3,
-the fenced-div, span and `==` syntax behind a plugin, and the filter before emit;
-`packages/react` runs stage 7 (`Markdown`, `MarkdownAsync`, `MarkdownHooks`) and, with
-`isStreaming`, renders block by block. Everything else here is not built yet.** Each slice in the
+**Intended shape, 2026-12-10. Built so far (S1, S2, S3a): `packages/core` runs stages 0 to
+6: the fenced-div, span and `==` syntax behind a plugin, the plugin contract, stage 4's
+blocks, a server and a browser host, the sealer with `sanitizeSvg`, and the filter before
+emit. `packages/react` runs stage 7 (`Markdown`, `MarkdownAsync`, `MarkdownHooks`, posters
+through `BlockSlot` and `emitSealed`) and, with `isStreaming`, renders block by block. The
+plugins `math`, `code`, `columns` and `ink` are built. Everything else here is not built
+yet.** Each slice in the
 [roadmap](docs/product/roadmap.md) makes part of this real; when code and this
 page disagree, the code is right and this page is the bug.
 
@@ -26,7 +29,7 @@ services/exec ──▶ kernel protocol types only
 
 | Directory | npm name | Role | Must not import |
 |---|---|---|---|
-| `packages/core` | `@playmd/core` | unified pipeline, `Plugin` and `BlockKind` types, the block splitter, the `remend` wrapper, the fenced-div and bracketed-span syntax extension ([ADR 0007](docs/decisions/0007-pandoc-attribute-syntax-for-containers-spans-highlight.md)), `EngineTheme`, `RenderHost`, `sanitizeSvg` ([ADR 0009](docs/decisions/0009-inline-svg-after-a-sanitizer-that-also-scopes-it.md)) | `react`, any DOM global |
+| `packages/core` | `@playmd/core` | unified pipeline, `Plugin` and `BlockKind` types, the block splitter, the `remend` wrapper, the fenced-div and bracketed-span syntax extension ([ADR 0007](docs/decisions/0007-pandoc-attribute-syntax-for-containers-spans-highlight.md)), `EngineTheme`, `RenderHost` and both hosts (`createServerHost`, `createBrowserHost`), stages 4 to 6, `sanitizeSvg` ([ADR 0009](docs/decisions/0009-inline-svg-after-a-sanitizer-that-also-scopes-it.md)) | `react`, any DOM global |
 | `packages/react` | `@playmd/react` | `<Markdown>` with react-markdown's props, islands, hydration, per-block memo | `next`, any plugin |
 | `packages/next` | `@playmd/next` | server entry for RSC that wires a server `RenderHost` into Server Components, helper that mints exec tokens | a plugin's browser-only entry |
 | `packages/sandbox` | `@playmd/sandbox` | sandboxed iframe host, bridge message schema, heartbeat watchdog | `kernel` |
@@ -57,10 +60,10 @@ text ─▶ 0 normalize ─▶ 1 split ─▶ 2 repair ─▶ 3 parse ─▶ 4 r
 | 1 | Split | Cut the text into blocks. A top-level div is one block however many blank lines it holds. Flag each block `closed` and `tooDeep` (more than 8 levels). A last line with no line ending is not classified, because `:::` may still become `::: {.x}`. Fences start in column 0. A text with a link definition or a footnote stays one block, so its references resolve. Each block is memoized by its text in `react`. | `core`: a line scanner that asks the tokenizer what an opener is, and `marked`'s lexer for the rest | anywhere | never throws; an open div or fence is an open block |
 | 2 | Repair | In the one block that is still open, close dangling emphasis and links (`remend`, `linkMode: "text-only"`, a handler for `==`). Closed blocks are left alone. It does not close a fence. | `core` | anywhere | the text goes on unchanged |
 | 3 | Parse | Block text to mdast: unified, remark-parse, the fenced-div, bracketed-span and `==` extension (on only when a plugin asks), and the consumer's `remarkPlugins`. GFM is not on by default: a consumer adds `remark-gfm`, as with react-markdown. A `tooDeep` div is parsed with the syntax off, so its `:::` lines show as text. | `core` | anywhere | a malformed construct stays literal text |
-| 4 | Resolve | mdast to hast. For each block kind, `BlockKind.parse` checks the body against a zod schema and returns a typed spec, or an error node with the line and the reason. A block that is not closed becomes a `pending` node: nothing draws or runs from it. Ink keeps only palette classes. | `core` and each plugin's `parse` | anywhere | an error node |
-| 5 | Poster | Draw a static picture of a kind: chart, diagram, math, highlighted code. The plugin says where it can draw and what to show where it cannot. The result is cached by kind, source hash and theme. | each plugin's `draw`, called through a `RenderHost` (the interface is in `core`) | a server host, a browser host (a worker for D2) or Electron's renderer, as the plugin allows | the plugin's `fallback` |
-| 6 | Seal | Turn each engine string into hast. For SVG: allowlist the elements, attributes, URLs and CSS, and scope ids, selectors, keyframes and font names ([ADR 0009](docs/decisions/0009-inline-svg-after-a-sanitizer-that-also-scopes-it.md)). The result is a sealed tree. | `core`: `sanitizeSvg` | anywhere | the plugin's `fallback` |
-| 7 | Emit | hast to React elements, one component per block kind. A server renders them to HTML; a browser renders or hydrates them. It accepts only sealed trees. | `react`; `next` wires the server host | server (RSC, SSR) and browser | an error boundary per block |
+| 4 | Resolve | mdast to hast. A kind matches a fence language, a `:::` container or an mdast node. Its `parse` checks the body and returns a typed spec, or an error node with the line and the reason (a plugin may use a zod schema; core does not depend on zod). A drawn kind becomes a `playmd-block` or `playmd-inline` element that the filter props cannot remove; a layout kind (columns, ink) rewrites its element with the theme. A block that is not closed, or any block while the text streams, becomes a `pending` node: nothing draws or runs from it. Ink keeps only palette classes. | `core` and each plugin's `parse` | anywhere | an error node |
+| 5 | Poster | Draw a static picture of a kind: chart, diagram, math, highlighted code. The plugin says where it can draw and what to show where it cannot. The result is cached, before sealing, by kind, a hash of the source, language, display and attributes, and the theme id. | each plugin's `draw`, called through a `RenderHost`; the interface and both hosts are in `core` | a server host, a browser host (a worker for D2) or Electron's renderer, as the plugin allows | the plugin's `fallback` |
+| 6 | Seal | Turn each engine string into hast. For SVG: allowlist the elements, attributes, URLs and CSS, and scope ids, selectors, keyframes and font names ([ADR 0009](docs/decisions/0009-inline-svg-after-a-sanitizer-that-also-scopes-it.md)). A trusted engine's HTML or hast (KaTeX, Shiki) is parsed and checked for scripts, event attributes and unsafe URLs. The scope is a hash of the source, the theme id and the block's position in the whole text, so a block gets the same scope streamed or not, on a server or in a browser. The result is a sealed tree. | `core`: `seal`, `sanitizeSvg` | anywhere | the plugin's `fallback` |
+| 7 | Emit | hast to React elements, one component per block kind. A server renders them to HTML; a browser renders or hydrates them. It accepts only sealed trees (`emitSealed`, checked by a type test). A block not drawn on the server is drawn in the browser after hydration, by `BlockSlot`. | `react`; `next` wires the server host | server (RSC, SSR) and browser | an error boundary per block |
 | 8 | Islands | Hydrate only the blocks that need it: parameters, widgets, code cells. Parameter values live in memory and in the URL hash, and bound blocks re-evaluate their expressions ([ADR 0003](docs/decisions/0003-params-and-expressions-not-code.md)). | `react` and the plugins' browser entries | browser | the poster stays on the page |
 | 9 | Execute | `decideRun`, then a `Kernel`; the messages that come back are drawn as outputs. A widget and Pyodide run in a sandboxed iframe; a server kernel runs in the exec service ([ADR 0004](docs/decisions/0004-sandboxed-code-and-host-trust-policy.md), [ADR 0005](docs/decisions/0005-jupyter-messages-and-exec-service.md)). | `kernel`, `sandbox`, `services/exec` | browser to iframe, or browser to exec service | an error message as output |
 
@@ -85,8 +88,12 @@ and a `pending` block draws nothing. At stage 5 a server host sees `where:
 source. After hydration the browser host draws the SVG, stage 6 seals it, and
 stage 7 replaces the box.
 
-Open: where the default server host lives, whether Electron's main process
-also acts as one, and what goes into the `scope` of stage 6
+KaTeX's CSS and fonts are the app's to ship: a page that uses the math plugin imports
+`katex/dist/katex.min.css`. Shiki's colours come from the theme as inline styles, so code
+needs no stylesheet.
+
+The hosts live in `core`, and the `scope` of stage 6 is settled (ADR 0008's amendment of
+2026-12-09). Open: whether Electron's main process also acts as a server host
 ([ADR 0008](docs/decisions/0008-render-pipeline-stages-owners-and-hosts.md)).
 
 ## Trust boundaries

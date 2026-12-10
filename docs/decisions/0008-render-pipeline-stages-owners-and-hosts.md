@@ -121,3 +121,26 @@ rendered synchronously, and a plugin that throws.
   would hide them.
 
 Decided by the user on 2026-12-09.
+
+## Amendment, 2026-12-09: where the hosts live, and the scope inputs
+
+The decision stands. Building S3a ([spec 003](../../specs/003-visual-plugins/spec.md),
+research R5) settled two of the questions left open above.
+
+- **The hosts live in `@playmd/core`.** `createServerHost` and `createBrowserHost` are
+  built on one internal host and differ only in their side (for `where`) and in where
+  their cache lives. Both call pure engines and import no DOM and no `node:` module, so a
+  separate host package would hold one function. `@playmd/next` (S3b) imports
+  `createServerHost` and adds only the Next.js wiring.
+- **The scope inputs are the block's source, the theme id and its absolute position**
+  (its start offset in the normalized document):
+  `"pm-" + base36(cyrb53(source + "\0" + themeId + "\0" + position))`. The streaming
+  renderer adds each block's start to the positions inside it, so a block gets the same
+  scope streamed or not, on the server or in the browser. The hash is not a security
+  hash: a collision only makes two blocks share a cached poster.
+- **The poster cache key** is the kind (its name and a per-instance id), a hash of the
+  source, the language, the display and the attributes, and the theme id. Rule 6 holds:
+  the cache holds the poster before sealing.
+- **Still open:** whether Electron's main process also serves as a server host.
+
+Recorded with spec 003 on 2026-12-09.

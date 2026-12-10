@@ -38,6 +38,8 @@ edit.
   run (accepted).
 - [0009](decisions/0009-inline-svg-after-a-sanitizer-that-also-scopes-it.md):
   engine SVG is drawn inline, after a sanitizer that also scopes it (accepted).
+- [0010](decisions/0010-code-fence-info-strings.md): a code fence's info string is
+  the language first, then `{key=value flag}` where a bare key is a flag (accepted).
 
 ## Reference
 

@@ -1,6 +1,6 @@
 # Parity with react-markdown
 
-**Status:** S1 and S2, 2026-12-09. **Target:** react-markdown 10.1.0, its test suite at commit
+**Status:** S1, S2 and S3a, 2026-12-10. **Target:** react-markdown 10.1.0, its test suite at commit
 `f9ca66e` [verified].
 
 playmd's `@playmd/react` is a drop-in for react-markdown: change
@@ -34,6 +34,9 @@ expected output unchanged. It has 87 cases: 1 on the public API, 78 on `Markdown
 | Syntax beyond CommonMark | None | With a plugin that sets `syntax`: `:::` containers, `[text]{.class}` spans and `==text==`, per [ADR 0007](../decisions/0007-pandoc-attribute-syntax-for-containers-spans-highlight.md). Off by default: with no such plugin the output is react-markdown's | Plugins render blocks in containers (S3 on) | `packages/core/test/syntax.test.ts` |
 | `isStreaming` prop | None | New. While true, the text is split into blocks, only the block that changed re-renders, and the last block's dangling markers are closed (spec 002) | Rendering a chat answer as it arrives costs one block per update, not the whole text | `packages/react/test/streaming.test.tsx` |
 | `useIsIncomplete` export | None | New hook: `true` inside a block while `isStreaming` is set or the block is still open; `false` otherwise and outside a streaming render. Default elements never receive it | A component that draws or runs (S3 on) must not start from a block that is still arriving (AGENTS.md rule 3; spec 002, FR-019, FR-020) | `packages/react/test/streaming.test.tsx` (user story 3) |
+| Reserved tag names | None | Stage 4 turns each block a plugin kind draws into a `playmd-block` (or, inline, `playmd-inline`) element. The filter props (`allowedElements`, `disallowedElements`, `allowElement`, `skipHtml`) neither remove it nor walk into it, because its content is a sealed poster or core's own markup. In the page it is a `div.playmd-block` (or `span`) with `data-kind`. `components` cannot set either name: passing one throws "a reserved tag name of playmd's plugin blocks". The elements a layout kind makes (columns, ink) are ordinary elements, and the filter props apply to them | A consumer's filter or component must not be able to unseal a poster (ADR 0008 rule 4, spec 003 research R4) | `packages/core/test/resolve.test.ts` ("keeps playmd-block whatever the filter props say"), `packages/react/test/block-slot.test.tsx` ("throws when components sets a reserved tag name") |
+| `MarkdownAsync` props `host` and `theme` | None | New. With `host` (such as `createServerHost()`), every ready block is drawn and sealed before the HTML is sent, so a Server Component's HTML holds the posters. `theme` sets the colours every plugin reads (spec 003, FR-008, FR-022) | Math and code arrive drawn, with no wait for the browser (spec 003, SC-001) | `packages/react/test/server-posters.test.tsx`, `packages/react/test/same-tree.test.ts` |
+| `theme` on `Markdown` and `MarkdownHooks` | None | New. Ready blocks are drawn in the browser after hydration, through `PlaymdHostProvider`'s host or one default browser host per page | Same as above, for client rendering | `packages/react/test/hydrate-posters.test.tsx` (drawn after hydration), `packages/react/test/same-tree.test.ts` (both hosts, two themes) |
 
 ## The same, though it may look different
 

@@ -1,8 +1,10 @@
 # Block format
 
-**Partly built.** S2 parses fenced divs, spans and highlight, behind a plugin
-(below). The info strings, block kinds and inline bindings are still proposed;
-S3 to S5 build them. When code and this page disagree, the code is right. This page is also the source for the
+**Partly built.** S2 parses fenced divs, spans and highlight, behind a plugin;
+S3a builds the code fence info string and the static blocks: math, code,
+columns and ink (below). The diagram kinds, tier-1 to tier-3 kinds and inline
+bindings are still proposed;
+S3b to S7 build them. When code and this page disagree, the code is right. This page is also the source for the
 instructions an agent reads to write valid blocks (S9), so it names what is
 allowed and what is not.
 
@@ -58,13 +60,14 @@ plugin with `syntax: true` switches this syntax on; without one, `:::` lines,
   spec.
 - A code fence's info string is not Pandoc's attribute syntax: the language
   comes first and a bare key is a flag. A fenced div or span uses Pandoc's form
-  (see [tech-debt](../tech-debt.md)).
+  ([ADR 0010](../decisions/0010-code-fence-info-strings.md)).
 
 ## Block kinds
 
 | Kind | Tier | Body | Attributes | Slice |
 |---|---|---|---|---|
-| `d2`, `mermaid`, `dot`, `echarts`, `math`, code | static | source text or JSON | defined in S3 | S3 |
+| `math`, code | static | TeX, or source code | code: per its kind (ADR 0010) | S3a, built |
+| `d2`, `mermaid`, `dot`, `echarts` | static | source text or JSON | defined in S3b | S3b |
 | `params` | 1 | JSON object of parameter declarations | none | S4 |
 | `data` | 1 | CSV or JSON | `name` | S4 |
 | `metric` | 1 | JSON: `label`, `unit`, `value` | `bind`, `compare` | S4 |
@@ -73,11 +76,88 @@ plugin with `syntax: true` switches this syntax on; without one, `:::` lines,
 | `widget` | 2 | HTML, SVG and JS | `height` | S5 |
 | `python`, `c`, other languages | 3 | source code | `run`, `kernel`, `player` | S5, S6, S7 |
 | `::: {.notebook}` | 3 | cells (code blocks) | `kernel` | S7 |
-| `::: {.columns}` | static | `.column` divs | `width` on each `.column` | S3 |
-| `[text]{.red}`, `==text==` | static | inline text | a palette class, a `bg-` class | S3 |
+| `::: columns` | static | `column` divs | `width` on each `column` | S3a, built |
+| `[text]{.red}`, `==text==` | static | inline text | a palette class, a `bg-` class | S3a, built |
 
 Bodies of tier-1 blocks are **JSON** (or CSV for `data`), never YAML: one
 parser, and no silent type changes such as an unquoted `no` becoming `false`.
+
+## Static blocks (S3a)
+
+Built in S3a ([spec 003](../../specs/003-visual-plugins/spec.md)). Each needs its
+plugin in `plugins`; without it, the block renders as plain markdown. A block
+that does not parse shows an error box with its kind, line and reason; the rest
+of the document still renders. Nothing is read or drawn while the text is
+still streaming.
+
+### Math (`@playmd/plugin-math`, KaTeX)
+
+````markdown
+```math
+\int_0^\infty e^{-x}\,dx = 1
+```
+
+$$
+e^{i\pi} + 1 = 0
+$$
+
+Inline $a + b$, and $$\sum_i x_i$$ in display mode inside a sentence.
+````
+
+- A ```` ```math ```` fence and `$$` on lines of their own are display math.
+  A `$$` block may hold blank lines; it ends at the next line of `$$`.
+- `$...$` is inline math, with a rule that keeps prices as text:
+  - the opening `$` must be followed by a character that is not a space;
+  - a `$` after a space, or followed by a digit, does not close it;
+  - so `a price of $5 and $10` stays text;
+  - a run of three or more `$` is text, and `\$` is a literal dollar.
+- `$$...$$` inside a paragraph is typeset in display mode.
+- KaTeX runs with `trust: false`, so `\href`, `\url` and `\includegraphics` are
+  drawn as their names, not acted on. A formula over 20,000 characters is not
+  drawn; its source shows instead.
+- The page loads KaTeX's CSS and fonts (`katex/dist/katex.min.css`).
+
+### Code (`@playmd/plugin-code`, Shiki)
+
+- Any fence with a language the plugin knows is coloured; the text of the code
+  is unchanged. The info string follows
+  [ADR 0010](../decisions/0010-code-fence-info-strings.md):
+  ```` ```python {run=auto} ````.
+- A fence with no language, or one the plugin does not know, is a plain code
+  block, not an error.
+- A grammar loads only when a document uses its language. The colours come from
+  the consumer's theme.
+- A fence over 100,000 characters is not coloured.
+
+### Columns (`@playmd/plugin-columns`)
+
+```markdown
+:::: columns
+::: {.column width="40%"}
+Left.
+:::
+::: {.column width="60%"}
+Right.
+:::
+::::
+```
+
+- `columns` is a wrapping row of its `column` divs.
+- `width` is a percentage from 1 to 100 (`40%`, `33.5%`). A column with no
+  valid `width` shares the row's free space.
+- The consumer sets two limits: `maxColumns` (default 4; more columns wrap to a
+  new row) and `minColumnWidth` (default 20%; a narrower `width` is raised to
+  it).
+- A `column` outside `columns` is a plain `div`.
+
+### Ink (`@playmd/plugin-ink`)
+
+- `[word]{.red}` colours a word, `[word]{.bg-green}` puts a colour behind it,
+  and both can be given together. `==word==` takes the yellow background.
+- The colours come from the consumer's theme, never from the document. A colour
+  the theme does not define leaves the word unstyled.
+- A `style`, an event attribute or a class outside the palette never reaches
+  the page.
 
 ## Parameters
 

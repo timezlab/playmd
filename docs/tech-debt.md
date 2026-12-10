@@ -6,19 +6,18 @@ when the gap closes. Newest first.
 Fields: **Where** (file or area) · **Symptom** · **Why deferred** ·
 **Trigger to fix** (an observable event, not "later") · **Created**.
 
-## Code fence info strings are not Pandoc attributes
+## Every page ships the SVG sanitizer
 
-- **Where:** `docs/reference/block-format.md`, "Info string".
-- **Symptom:** a fenced div takes Pandoc's `{#id .class key=value}`
-  ([ADR 0007](decisions/0007-pandoc-attribute-syntax-for-containers-spans-highlight.md)),
-  but a code fence takes `lang {key=value flag}`: the language comes first and
-  a bare key is a flag. Pandoc's grammar has no bare flag and treats the
-  language as a class. The spec holds two attribute forms.
-- **Why deferred:** the cell attributes (`run`, `kernel`, `player`) arrive in
-  S5 to S7, and rewriting the examples now would come before any parser exists.
-- **Trigger to fix:** S3 starts and the diagram info strings are written into
-  `block-format.md`: settle the form there, before it is parsed in code.
-- **Created:** 2026-12-08.
+- **Where:** `packages/core/src/resolve/resolve-blocks.ts` imports `seal`, which imports
+  `sanitizeSvg` (css-tree) and the trusted-HTML parser (parse5), all statically.
+- **Symptom:** a page that imports only `Markdown`, with no plugin, grew from 304,309 to
+  801,830 bytes minified (79,399 to 203,057 gzip) in S3a; css-tree is 297,218 bytes of it
+  before minification ([bundle-baseline](reference/bundle-baseline.md)). No S3a plugin draws
+  SVG, so css-tree does nothing on any page yet.
+- **Why deferred:** SC-009 asks only that the sizes be recorded, and no budget is set. Loading
+  `sanitizeSvg` on the first SVG poster makes `seal` async, which changes a public export.
+- **Trigger to fix:** S3b starts (the first plugins that draw SVG), or a size budget is set.
+- **Created:** 2026-12-10.
 
 ## Harness copied from an unmerged vibe branch
 

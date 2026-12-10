@@ -1,7 +1,7 @@
 # Roadmap
 
-**Status:** in progress. **Last updated:** 2026-12-09. S0 is answered in part; S1 is built and waits for CI on a push; S2 is built
-([spec 002](../../specs/002-streaming/spec.md)).
+**Status:** in progress. **Last updated:** 2026-12-10. S0 is answered in part; S1 is built and waits for CI on a push; S2 is built
+([spec 002](../../specs/002-streaming/spec.md)); S3a is built ([spec 003](../../specs/003-visual-plugins/spec.md)), S3b is next.
 
 Eleven slices. A slice is done when its "Done when" lines are observable, not
 when the code is written. Slices run in order except where the dependency
@@ -12,7 +12,7 @@ column says otherwise.
 | S0 | Spike: answer ten questions before building | none |
 | S1 | Repo gates, `core`, `react`, react-markdown parity | S0 |
 | S2 | Streaming | S1 |
-| S3 | Visual plugins, server posters, a fixture for every block | S2 |
+| S3 | Visual plugins, server posters, a fixture for every block: S3a (contract, hosts, sealing, static plugins), then S3b (diagrams, `@playmd/next`, `apps/docs`) | S2 |
 | S4 | Parameters, expressions, bindings, compare | S3 |
 | S5 | Sandbox, widgets, Pyodide, run policy, consent UI | S4 |
 | S6 | Exec service, kernel client, isolation providers | S5 |
@@ -137,10 +137,17 @@ code in the learning app where that helps. Posters are drawn through
 Migrating learning to these packages is a separate task, not part of this
 slice.
 
+S3 is built in two parts (clarified on 2026-12-09, spec 003 FR-026). Each "Done
+when" line of S3 belongs to one of them.
+
+### S3a: the plugin contract, stages 4 to 7, the static plugins
+
+The plugin contract, ADR 0008's stages 4 to 7, both hosts, `sanitizeSvg` and its
+hostile suite, and the math, code, columns and ink plugins
+([spec 003](../../specs/003-visual-plugins/spec.md)).
+
 **Done when:**
 
-- `apps/docs` renders one document with every visual block, and the HTML
-  that arrives before hydration already contains the posters.
 - The same fixture document renders to the same blocks through a server host
   and through a browser host. The fixtures are written in this repo.
 - The bundle test for goal 2 in [playmd](playmd.md) passes.
@@ -148,8 +155,28 @@ slice.
   in a headless browser, and the corpus of every engine with an approved list of
   what is dropped. Both start from the files in
   `packages/core/test/fixtures/sanitize-svg/`; Mermaid has no corpus yet. Stage 7 accepts only sealed trees, checked by a type test.
+
+**Built (2026-12-10).** Each line above has its test: both hosts give equal trees in
+`packages/core/test/hosts.test.ts` (test kinds) and `packages/react/test/same-tree.test.ts`
+(math and code, two themes); the bundle test in `packages/react/test/bundle.test.ts`;
+`sanitizeSvg` against ADR 0009's hostile suite in headless Chrome (`pnpm test:browser`) and
+against the 20-file corpus with its approved dropped list in
+`packages/core/test/sanitize-svg.test.ts`; the type test in
+`packages/react/test/emit-sealed.test-d.ts`. Cost: [render-cost](../reference/render-cost.md);
+size: [bundle-baseline](../reference/bundle-baseline.md), where every page now carries the
+SVG sanitizer although no S3a plugin draws SVG.
+
+### S3b: the diagram plugins, `@playmd/next`, `apps/docs`
+
+The D2, Mermaid, Graphviz and ECharts plugins, `@playmd/next` and `apps/docs`.
+
+**Done when:**
+
+- `apps/docs` renders one document with every visual block, and the HTML
+  that arrives before hydration already contains the posters.
 - On a server host, a kind with `where: "browser"` (Mermaid) returns its
-  fallback and the HTML already shows its source.
+  fallback and the HTML already shows its source. S3a proves the mechanism with
+  a test kind (`packages/core/test/hosts.test.ts`); S3b shows it with Mermaid.
 
 ## S4: parameters and expressions
 
