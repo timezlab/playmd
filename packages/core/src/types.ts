@@ -25,9 +25,11 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import type { Element, Parents } from "hast";
+import type { Element, ElementContent, Parents, Root } from "hast";
 import type { Options as RemarkRehypeOptions } from "remark-rehype";
-import type { PluggableList } from "unified";
+import type { Data, PluggableList } from "unified";
+import type { RenderHost } from "./host/create-host.js";
+import type { EngineTheme } from "./theme.js";
 
 /** Decide whether to keep an element; runs after `allowedElements` / `disallowedElements`. */
 export type AllowElement = (
@@ -57,21 +59,127 @@ export interface CoreOptions {
 	readonly skipHtml?: boolean | null | undefined;
 	readonly unwrapDisallowed?: boolean | null | undefined;
 	readonly urlTransform?: UrlTransform | null | undefined;
+	/** Colours and fonts the plugins read (FR-022). Default: `defaultLightTheme`. */
+	readonly theme?: EngineTheme | null | undefined;
+	/** With a host, `toHast` draws and seals every ready block (stages 5 and 6). */
+	readonly host?: RenderHost | null | undefined;
+	/** The text is still arriving: every matched block is pending (rule 3, FR-005). */
+	readonly incomplete?: boolean | null | undefined;
+	/**
+	 * Where this text starts in the whole document, when it is one block of a longer text (the
+	 * streaming renderer). Positions, lines and scopes are counted from it.
+	 */
+	readonly origin?: { readonly offset: number; readonly line: number } | null | undefined;
+}
+
+/** Where a kind can be drawn (ADR 0008 rule 2). */
+export type Where = "server" | "browser" | "both";
+
+/**
+ * What a kind matches: code fence languages (`"*"` for any language the kind accepts), container
+ * kinds, and mdast node types (data-model.md BlockMatch). At least one is set: the math kind
+ * takes both the `math` fence and the `math` node of a `$` block.
+ */
+export interface BlockMatch {
+	readonly fence?: readonly string[] | "*" | undefined;
+	readonly container?: readonly string[] | undefined;
+	readonly node?: readonly string[] | undefined;
+}
+
+/** What `parse` and `fallback` receive (data-model.md BlockInput). */
+export interface BlockInput {
+	/** The body: fence content, container text, or node value. */
+	readonly source: string;
+	/** A fence's language, the first word of its info string. */
+	readonly language?: string | undefined;
+	/** Parsed attributes; `true` is a bare flag (ADR 0010). None of them reaches the page. */
+	readonly attributes: Readonly<Record<string, string | true>>;
+	/** Why the info string's attribute list was ignored, if it was malformed. */
+	readonly malformed?: string | undefined;
+	readonly display: "block" | "inline";
+	/** 1-based line of the block's first line in the whole document. */
+	readonly line: number;
 }
 
 /**
- * One kind of block a plugin adds. Declared in S1 and used from S3 on; `where` is ADR 0008
- * rule 2. Fields a later slice needs (parse, draw, fallback) arrive with the code that uses them.
+ * `parse`'s answer (data-model.md ParseResult). `line` is a line of the body, 1-based: for a fenced
+ * block, line 1 is the line after the opening fence.
  */
-export interface BlockKind {
-	readonly name: string;
-	readonly where: "server" | "browser" | "both";
+export type ParseResult<Spec> =
+	| { readonly ok: true; readonly spec: Spec }
+	| { readonly ok: false; readonly reason: string; readonly line?: number | undefined };
+
+/** A drawing before stage 6 (data-model.md Poster). */
+export type Poster =
+	| { readonly format: "svg"; readonly text: string }
+	| { readonly format: "trusted-html"; readonly text: string; readonly engine: string }
+	| { readonly format: "trusted-hast"; readonly tree: Root; readonly engine: string };
+
+/** What `draw` receives besides the spec. */
+export interface DrawContext {
+	readonly theme: EngineTheme;
+	readonly side: "server" | "browser";
+	readonly input: BlockInput;
 }
 
-/** A playmd plugin: a named set of block kinds, and whether it needs ADR 0007's syntax. */
+/** What `layout` receives besides the spec and the children. */
+export interface LayoutContext {
+	readonly theme: EngineTheme;
+	readonly input: BlockInput;
+	/** The element core made for the node before layout (a `div`, `span` or `mark`). */
+	readonly element: Readonly<Element>;
+}
+
+interface BlockKindBase<Spec> {
+	/** Unique across all plugins (FR-003); shown in the error box. */
+	readonly name: string;
+	readonly match: BlockMatch;
+	/** Ignored for a `layout` kind, which runs in stage 4 everywhere. */
+	readonly where?: Where | undefined;
+	/** Pure: no draw, fetch or run (FR-002). A throw becomes an error block (FR-007). */
+	parse(input: BlockInput): ParseResult<Spec>;
+	/** What shows where the kind cannot be drawn. Default: the source in `pre.playmd-fallback`. */
+	fallback?(input: BlockInput): Element;
+	readonly limits?: { readonly maxSourceLength?: number | undefined } | undefined;
+}
+
+/** A kind drawn in stage 5 through a host, then sealed (data-model.md BlockKind). */
+export interface DrawnBlockKind<Spec = unknown> extends BlockKindBase<Spec> {
+	draw(spec: Spec, context: DrawContext): Promise<Poster>;
+	readonly layout?: undefined;
+}
+
+/** A kind laid out in stage 4, synchronously, from hast core already made. */
+export interface LayoutBlockKind<Spec = unknown> extends BlockKindBase<Spec> {
+	layout(spec: Spec, children: ElementContent[], context: LayoutContext): Element;
+	readonly draw?: undefined;
+}
+
+/**
+ * One kind of block a plugin adds (ADR 0002, ADR 0008 rule 2, data-model.md BlockKind). It has
+ * exactly one of `draw` and `layout`; `resolvePlugins` checks this at setup. The methods are
+ * declared as methods, so a kind with its own `Spec` is still a `BlockKind<unknown>`.
+ */
+export type BlockKind<Spec = unknown> = DrawnBlockKind<Spec> | LayoutBlockKind<Spec>;
+
+type MarkdownExtensionList = NonNullable<Data["micromarkExtensions"]>;
+type FromMarkdownExtensionList = NonNullable<Data["fromMarkdownExtensions"]>;
+
+/** The syntax a plugin brings (data-model.md MarkdownExtension). */
+export interface MarkdownExtension {
+	readonly micromarkExtensions?: Readonly<MarkdownExtensionList> | undefined;
+	readonly fromMarkdownExtensions?: Readonly<FromMarkdownExtensionList> | undefined;
+	/** Fence markers such as `"$$"`: a run of one character, at least 2 long. */
+	readonly fenceMarkers?: readonly string[] | undefined;
+	/** Runs after `remend` on the last open block. It may only append to its input. */
+	readonly repair?: ((text: string) => string) | undefined;
+}
+
+/** A playmd plugin: a named set of block kinds, and the syntax it needs. */
 export interface Plugin {
 	readonly name: string;
 	readonly blockKinds: readonly BlockKind[];
 	/** Switch on fenced divs (`:::`), bracketed spans (`[x]{.y}`) and `==x==` (ADR 0007). */
 	readonly syntax?: boolean | undefined;
+	readonly markdown?: MarkdownExtension | undefined;
 }

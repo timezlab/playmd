@@ -43,6 +43,15 @@ and `xlink:title` on links (Graphviz); `data-d2-version`, D2's `class` names on
 `ecmeta_*` attributes (ECharts), and one `fill:[object Object]` that ECharts wrote
 itself.
 
+`dropped.json` is the approved list that S3a's `sanitizeSvg` is tested against (spec 003,
+research R14). Beside the items above it has two more, checked by hand against the files:
+
+- `comment` in the D2 files: their XML prolog, which the HTML parser reads as a comment and
+  ADR 0009 rule 1 drops.
+- 12 custom properties (`--color-fg-default` and the rest) in `d2-md.svg`. Their values are
+  not parsed, so they cannot be checked, and `var()` is not an allowed function. The file never
+  reads them: it has no `var(`.
+
 ## `payloads.mjs`: hostile SVG
 
 `payloads` has 31 entries, one attack idea each (scripts, event handlers,

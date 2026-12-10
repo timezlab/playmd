@@ -1,0 +1,146 @@
+{
+	"d2-basic.svg": [
+		"attribute data-d2-version on svg",
+		"attribute xmlns on svg",
+		"class name (not an identifier) on g",
+		"comment"
+	],
+	"d2-class.svg": [
+		"attribute data-d2-version on svg",
+		"attribute xmlns on svg",
+		"class name (not an identifier) on g",
+		"comment"
+	],
+	"d2-container.svg": [
+		"attribute data-d2-version on svg",
+		"attribute xmlns on svg",
+		"class name (not an identifier) on g",
+		"comment"
+	],
+	"d2-dark-sketch.svg": [
+		"attribute data-d2-version on svg",
+		"attribute xmlns on svg",
+		"attribute xmlns:xlink on svg",
+		"class name (not an identifier) on g",
+		"comment"
+	],
+	"d2-icon.svg": [
+		"attribute data-d2-version on svg",
+		"attribute xmlns on svg",
+		"class name (not an identifier) on g",
+		"comment",
+		"element image (outside URL)"
+	],
+	"d2-link.svg": [
+		"attribute data-d2-version on svg",
+		"attribute xmlns on svg",
+		"attribute xmlns:xlink on svg",
+		"class name (not an identifier) on g",
+		"comment"
+	],
+	"d2-md.svg": [
+		"attribute data-d2-version on svg",
+		"attribute xmlns on svg",
+		"class name (not an identifier) on g",
+		"comment",
+		"css declaration --color-accent-emphasis",
+		"css declaration --color-accent-fg",
+		"css declaration --color-attention-subtle",
+		"css declaration --color-border-default",
+		"css declaration --color-border-muted",
+		"css declaration --color-canvas-default",
+		"css declaration --color-canvas-subtle",
+		"css declaration --color-danger-fg",
+		"css declaration --color-fg-default",
+		"css declaration --color-fg-muted",
+		"css declaration --color-fg-subtle",
+		"css declaration --color-neutral-muted"
+	],
+	"d2-seq.svg": [
+		"attribute data-d2-version on svg",
+		"attribute xmlns on svg",
+		"class name (not an identifier) on g",
+		"comment"
+	],
+	"d2-shapes.svg": [
+		"attribute data-d2-version on svg",
+		"attribute xmlns on svg",
+		"class name (not an identifier) on g",
+		"comment"
+	],
+	"d2-sql.svg": [
+		"attribute data-d2-version on svg",
+		"attribute xmlns on svg",
+		"class name (not an identifier) on g",
+		"comment"
+	],
+	"d2-style.svg": [
+		"attribute data-d2-version on svg",
+		"attribute xmlns on svg",
+		"class name (not an identifier) on g",
+		"comment"
+	],
+	"ec-bar.svg": [
+		"attribute baseProfile on svg",
+		"attribute ecmeta_data_index on path",
+		"attribute ecmeta_series_index on path",
+		"attribute ecmeta_ssr_type on path",
+		"attribute version on svg",
+		"attribute xmlns on svg",
+		"attribute xmlns:xlink on svg"
+	],
+	"ec-gradient.svg": [
+		"attribute baseProfile on svg",
+		"attribute ecmeta_data_index on path",
+		"attribute ecmeta_series_index on path",
+		"attribute ecmeta_ssr_type on path",
+		"attribute version on svg",
+		"attribute xmlns on svg",
+		"attribute xmlns:xlink on svg",
+		"css declaration fill"
+	],
+	"ec-line.svg": [
+		"attribute baseProfile on svg",
+		"attribute ecmeta_data_index on path",
+		"attribute ecmeta_series_index on path",
+		"attribute ecmeta_ssr_type on path",
+		"attribute version on svg",
+		"attribute xmlns on svg",
+		"attribute xmlns:xlink on svg"
+	],
+	"ec-pie.svg": [
+		"attribute baseProfile on svg",
+		"attribute ecmeta_data_index on path",
+		"attribute ecmeta_series_index on path",
+		"attribute ecmeta_ssr_type on path",
+		"attribute version on svg",
+		"attribute xmlns on svg",
+		"attribute xmlns:xlink on svg"
+	],
+	"gv-cluster.svg": [
+		"attribute xmlns on svg",
+		"attribute xmlns:xlink on svg",
+		"comment"
+	],
+	"gv-flow.svg": [
+		"attribute xmlns on svg",
+		"attribute xmlns:xlink on svg",
+		"comment"
+	],
+	"gv-html.svg": [
+		"attribute xmlns on svg",
+		"attribute xmlns:xlink on svg",
+		"comment"
+	],
+	"gv-record.svg": [
+		"attribute xmlns on svg",
+		"attribute xmlns:xlink on svg",
+		"comment"
+	],
+	"gv-url.svg": [
+		"attribute xlink:title on a",
+		"attribute xmlns on svg",
+		"attribute xmlns:xlink on svg",
+		"comment"
+	]
+}

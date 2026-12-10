@@ -56,7 +56,7 @@
 			}
 		},
 		{
-			"includes": ["packages/core/**"],
+			"includes": ["packages/core/**", "packages/plugin-*/**"],
 			"linter": {
 				"rules": {
 					"style": {
@@ -64,12 +64,12 @@
 							"level": "error",
 							"options": {
 								"paths": {
-									"react": "packages/core has no React (rule 1 in AGENTS.md). Put it in packages/react."
+									"react": "packages/core and the plugin packages have no React (rule 1 in AGENTS.md, plan 003). Put it in packages/react."
 								},
 								"patterns": [
 									{
 										"group": ["react/*", "react-dom", "react-dom/*"],
-										"message": "packages/core has no React (rule 1 in AGENTS.md). Put it in packages/react."
+										"message": "packages/core and the plugin packages have no React (rule 1 in AGENTS.md, plan 003). Put it in packages/react."
 									}
 								]
 							}
@@ -92,7 +92,7 @@
 			}
 		},
 		{
-			"includes": ["packages/react/**"],
+			"includes": ["packages/react/src/**"],
 			"linter": {
 				"rules": {
 					"style": {
@@ -119,7 +119,7 @@
 			}
 		},
 		{
-			"includes": ["packages/core/src/**"],
+			"includes": ["packages/core/src/**", "packages/plugin-*/src/**"],
 			"linter": {
 				"rules": {
 					"style": {
@@ -127,16 +127,16 @@
 							"level": "error",
 							"options": {
 								"paths": {
-									"react": "packages/core has no React (rule 1 in AGENTS.md). Put it in packages/react."
+									"react": "packages/core and the plugin packages have no React (rule 1 in AGENTS.md, plan 003). Put it in packages/react."
 								},
 								"patterns": [
 									{
 										"group": ["react/*", "react-dom", "react-dom/*"],
-										"message": "packages/core has no React (rule 1 in AGENTS.md). Put it in packages/react."
+										"message": "packages/core and the plugin packages have no React (rule 1 in AGENTS.md, plan 003). Put it in packages/react."
 									},
 									{
 										"group": ["node:*"],
-										"message": "packages/core runs on a server, in a browser and in Electron (ADR 0008). A node: import breaks the browser."
+										"message": "packages/core and the plugin packages run on a server, in a browser and in Electron (ADR 0008). A node: import breaks the browser."
 									}
 								]
 							}

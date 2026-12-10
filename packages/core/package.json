@@ -21,6 +21,8 @@
 	"dependencies": {
 		"@types/hast": "3.0.5",
 		"@types/mdast": "4.0.4",
+		"css-tree": "3.2.1",
+		"hast-util-from-html": "2.1.0",
 		"html-url-attributes": "3.0.1",
 		"marked": "18.4.0",
 		"mdast-util-directive": "3.2.1",
@@ -33,11 +35,16 @@
 		"micromark-util-resolve-all": "2.0.1",
 		"micromark-util-symbol": "2.0.1",
 		"micromark-util-types": "2.0.3",
+		"property-information": "7.2.0",
 		"remark-parse": "11.0.0",
 		"remark-rehype": "11.1.2",
 		"remend": "1.5.1",
 		"unified": "11.0.5",
 		"unist-util-visit": "5.2.0",
 		"vfile": "6.0.3"
+	},
+	"devDependencies": {
+		"@types/css-tree": "3.2.0",
+		"hast-util-to-html": "9.0.7"
 	}
 }

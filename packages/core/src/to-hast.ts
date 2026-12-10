@@ -4,42 +4,58 @@ import type { VFile } from "vfile";
 import { createFile } from "./create-file.js";
 import { createProcessor } from "./create-processor.js";
 import { filterTree } from "./filter-tree.js";
-import { isSyntaxOn } from "./plugins.js";
+import { isSyntaxOn, resolvePlugins } from "./plugins.js";
+import { drawBlocks, resolveBlocks } from "./resolve/resolve-blocks.js";
 import { scanLines } from "./split/line-scanner.js";
 import { MAX_CONTAINER_DEPTH } from "./split/split-blocks.js";
 import { isContainerOpenerLine } from "./syntax/directive-container.js";
 import type { CoreOptions } from "./types.js";
 
-/** Markdown to a filtered hast tree, with synchronous plugins only. */
+/**
+ * Markdown to a filtered hast tree, with synchronous plugins only. Matched blocks are resolved
+ * (stage 4) but not drawn: a `host` is ignored here.
+ */
 export function toHastSync(options: Readonly<CoreOptions>): Root {
 	const file = createFile(options);
 	const parts = deepContainerParts(file, options);
+	let tree: Root;
 	if (!parts) {
 		const processor = createProcessor(options);
-		return filterTree(processor.runSync(processor.parse(file), file), options);
+		tree = processor.runSync(processor.parse(file), file);
+	} else {
+		const trees = parts.map((part) => {
+			const processor = createProcessor(part.options);
+			return processor.runSync(processor.parse(part.file), part.file);
+		});
+		tree = joinTrees(parts, trees);
 	}
-	const trees = parts.map((part) => {
-		const processor = createProcessor(part.options);
-		return processor.runSync(processor.parse(part.file), part.file);
-	});
-	return filterTree(joinTrees(parts, trees), options);
+	return filterTree(resolveBlocks(tree, resolvePlugins(options), options), options);
 }
 
-/** Markdown to a filtered hast tree; plugins may be async. */
+/**
+ * Markdown to a filtered hast tree; plugins may be async. With a `host`, every ready block is
+ * drawn and sealed (stages 5 and 6), so the tree holds the posters.
+ */
 export async function toHast(options: Readonly<CoreOptions>): Promise<Root> {
 	const file = createFile(options);
 	const parts = deepContainerParts(file, options);
+	let tree: Root;
 	if (!parts) {
 		const processor = createProcessor(options);
-		return filterTree(await processor.run(processor.parse(file), file), options);
+		tree = await processor.run(processor.parse(file), file);
+	} else {
+		const trees = await Promise.all(
+			parts.map((part) => {
+				const processor = createProcessor(part.options);
+				return processor.run(processor.parse(part.file), part.file);
+			}),
+		);
+		tree = joinTrees(parts, trees);
 	}
-	const trees = await Promise.all(
-		parts.map((part) => {
-			const processor = createProcessor(part.options);
-			return processor.run(processor.parse(part.file), part.file);
-		}),
-	);
-	return filterTree(joinTrees(parts, trees), options);
+	const resolved = resolvePlugins(options);
+	resolveBlocks(tree, resolved, options);
+	if (options.host) await drawBlocks(tree, resolved, options.host, options);
+	return filterTree(tree, options);
 }
 
 interface Part {
@@ -113,4 +129,12 @@ function joinTrees(parts: readonly Part[], trees: readonly Root[]): Root {
 		children.push(...tree.children);
 	});
 	return { type: "root", children };
+}
+
+/**
+ * Stage 4 on a tree a caller made with `createProcessor` (as `MarkdownHooks` does): resolve
+ * every matched block, as `toHast` and `toHastSync` do before filtering.
+ */
+export function resolveTree(tree: Root, options: Readonly<CoreOptions>): Root {
+	return resolveBlocks(tree, resolvePlugins(options), options);
 }

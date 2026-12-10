@@ -15,6 +15,9 @@ import {
 
 const plugins: Plugin[] = [{ name: "test-syntax", blockKinds: [], syntax: true }];
 const documents = 6000;
+// About 2 s alone; the full suite runs it beside gates.test.ts's `tsc` and Biome probes, which
+// can push it past vitest's 5 s default (measured 5.2 s and 5.5 s on 2026-12-09).
+const fuzzTimeoutMs = 30_000;
 
 // S0's ingredients: containers with attributes and bare words, bad openers, closers of other
 // lengths, fences holding `:::`, 4-space code, stray closers, blank lines, raw `<div>` lines.
@@ -99,33 +102,37 @@ function lastCharacterEnd(text: string, end: number): number {
 }
 
 describe("the splitter and the parser agree (SC-005)", () => {
-	it(`on the top-level containers of ${documents} generated documents`, () => {
-		const random = mulberry32(20261209);
-		let skipped = 0;
-		let containers = 0;
-		for (let run = 0; run < documents; run++) {
-			const count = 1 + Math.floor(random() * 14);
-			const picked: string[] = [];
-			for (let index = 0; index < count; index++) {
-				picked.push(lines[Math.floor(random() * lines.length)] ?? "");
+	it(
+		`on the top-level containers of ${documents} generated documents`,
+		() => {
+			const random = mulberry32(20261209);
+			let skipped = 0;
+			let containers = 0;
+			for (let run = 0; run < documents; run++) {
+				const count = 1 + Math.floor(random() * 14);
+				const picked: string[] = [];
+				for (let index = 0; index < count; index++) {
+					picked.push(lines[Math.floor(random() * lines.length)] ?? "");
+				}
+				// The last line has ended: the splitter does not read a line still being typed (ADR
+				// 0007, amendment), where the parser reads `:::: c` at the end as an opener.
+				const text = `${picked.join("\n")}\n`;
+				// A raw HTML block may swallow a `:::` line the splitter reads as a fence (S0 item 7).
+				if (picked.some((line) => line.startsWith("<"))) {
+					skipped++;
+					continue;
+				}
+				const fromSplitter = containersFromSplitter(text);
+				expect(fromSplitter, JSON.stringify(text)).toEqual(containersFromParser(text));
+				containers += fromSplitter.length;
 			}
-			// The last line has ended: the splitter does not read a line still being typed (ADR
-			// 0007, amendment), where the parser reads `:::: c` at the end as an opener.
-			const text = `${picked.join("\n")}\n`;
-			// A raw HTML block may swallow a `:::` line the splitter reads as a fence (S0 item 7).
-			if (picked.some((line) => line.startsWith("<"))) {
-				skipped++;
-				continue;
-			}
-			const fromSplitter = containersFromSplitter(text);
-			expect(fromSplitter, JSON.stringify(text)).toEqual(containersFromParser(text));
-			containers += fromSplitter.length;
-		}
-		console.info(`split-fuzz: ${containers} containers compared, ${skipped} documents skipped`);
-		expect(skipped).toBeLessThan(documents / 2);
-		// The generator must keep producing containers, or the comparison proves nothing.
-		expect(containers).toBeGreaterThan(documents / 4);
-	});
+			console.info(`split-fuzz: ${containers} containers compared, ${skipped} documents skipped`);
+			expect(skipped).toBeLessThan(documents / 2);
+			// The generator must keep producing containers, or the comparison proves nothing.
+			expect(containers).toBeGreaterThan(documents / 4);
+		},
+		fuzzTimeoutMs,
+	);
 
 	it("joins `\\r\\n` input, once normalized, back to the normalized text", () => {
 		const random = mulberry32(7);

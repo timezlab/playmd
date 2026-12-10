@@ -2,6 +2,7 @@ import type { Element } from "hast";
 import type { Highlight } from "mdast";
 import type { ContainerDirective, TextDirective } from "mdast-util-directive";
 import type { Options as RemarkRehypeOptions } from "remark-rehype";
+import { elementData } from "../element-data.js";
 
 /** What a container leaves for plugins on its `div` (data-model.md, Container node). */
 export interface ContainerData {
@@ -55,7 +56,9 @@ function containerDirective(state: HandlerState, node: ContainerDirective): Elem
 		tagName: "div",
 		properties: {},
 		children: state.wrap(state.all(node), true),
-		data: { playmd: { kind: node.name || (classesOf(attributes)[0] ?? ""), attributes } },
+		data: elementData({
+			playmd: { kind: node.name || (classesOf(attributes)[0] ?? ""), attributes },
+		}),
 	};
 	state.patch(node, result);
 	return result;

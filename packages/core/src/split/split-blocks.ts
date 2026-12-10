@@ -24,6 +24,8 @@ export interface SplitResult {
 export interface SplitOptions {
 	/** Find `:::` containers too, as the parser does when a plugin sets `syntax`. */
 	readonly syntax?: boolean | undefined;
+	/** The plugins' fence markers, such as `"$$"` (data-model.md MarkdownExtension.fenceMarkers). */
+	readonly fenceMarkers?: readonly string[] | undefined;
 }
 
 /**
@@ -34,9 +36,12 @@ export function splitBlocks(text: string, options: Readonly<SplitOptions> = {}):
 	const scan = scanLines(text, {
 		isContainerOpener: options.syntax ? isContainerOpenerLine : undefined,
 		maxDepth: MAX_CONTAINER_DEPTH,
+		fenceMarkers: options.fenceMarkers,
 	});
 	const blocks: Block[] = [];
 	let hasLinkDefinitions = false;
+	/** Whether the last block came from `marked`, and so may still grow until a blank line. */
+	let lastIsLexed = false;
 
 	for (const region of scan.regions) {
 		const regionText = text.slice(region.start, region.end);
@@ -48,6 +53,20 @@ export function splitBlocks(text: string, options: Readonly<SplitOptions> = {}):
 				tooDeep: region.tooDeep,
 				kind: "container",
 			});
+			lastIsLexed = false;
+			continue;
+		}
+		if (region.kind === "fence") {
+			// A fence of a plugin's marker is one block; it ends with its closer line, so blank
+			// lines after it go to the next block.
+			blocks.push({
+				text: regionText,
+				start: region.start,
+				closed: region.closed,
+				tooDeep: false,
+				kind: "flow",
+			});
+			lastIsLexed = false;
 			continue;
 		}
 		const flow = lexFlow(regionText);
@@ -57,11 +76,12 @@ export function splitBlocks(text: string, options: Readonly<SplitOptions> = {}):
 			blocks.push({ text: piece, start, closed: true, tooDeep: false, kind: "flow" });
 			start += piece.length;
 		}
+		lastIsLexed = flow.pieces.length > 0;
 	}
 
 	const last = blocks.at(-1);
 	// A closed container is complete; a flow block may still grow until a blank line ends it.
-	if (last?.closed && last.kind === "flow") {
+	if (last?.closed && last.kind === "flow" && lastIsLexed) {
 		const closed = last.text.endsWith("\n\n") && !scan.fenceOpen;
 		blocks[blocks.length - 1] = { ...last, closed };
 	}

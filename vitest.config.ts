@@ -10,6 +10,10 @@ export default defineConfig({
 		alias: {
 			"@playmd/core": sourceEntry("./packages/core/src/index.ts"),
 			"@playmd/react": sourceEntry("./packages/react/src/index.ts"),
+			"@playmd/plugin-math": sourceEntry("./packages/plugin-math/src/index.ts"),
+			"@playmd/plugin-code": sourceEntry("./packages/plugin-code/src/index.ts"),
+			"@playmd/plugin-columns": sourceEntry("./packages/plugin-columns/src/index.ts"),
+			"@playmd/plugin-ink": sourceEntry("./packages/plugin-ink/src/index.ts"),
 		},
 	},
 	test: {

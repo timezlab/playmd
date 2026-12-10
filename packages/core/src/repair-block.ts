@@ -1,7 +1,8 @@
 import remend, { isWithinCodeBlock, isWithinLinkOrImageUrl, type RemendOptions } from "remend";
 
-// Research R5: a half-typed link shows as its text (no `streamdown:` URL); math is left alone
-// until a math plugin exists (S3).
+// Research R5: a half-typed link shows as its text (no `streamdown:` URL). remend leaves math
+// alone: its `inlineKatex` would turn "it costs $5 and" into math, so the math plugin brings its
+// own repair (spec 003, research R2).
 const remendOptions: Readonly<RemendOptions> = {
 	inlineKatex: false,
 	katex: false,
@@ -18,6 +19,8 @@ const syntaxRemendOptions: Readonly<RemendOptions> = {
 export interface RepairOptions {
 	/** Close a dangling `==` too, as a plugin with `syntax` reads it (ADR 0007). */
 	readonly syntax?: boolean | undefined;
+	/** The plugins' repairs, run in order after remend (data-model.md MarkdownExtension.repair). */
+	readonly repairs?: readonly ((text: string) => string)[] | undefined;
 }
 
 /**
@@ -26,12 +29,23 @@ export interface RepairOptions {
  * Returns a new string and never throws (FR-011).
  */
 export function repairBlock(text: string, options: Readonly<RepairOptions> = {}): string {
+	let repaired = text;
 	try {
-		return remend(text, options.syntax ? syntaxRemendOptions : remendOptions);
+		repaired = remend(text, options.syntax ? syntaxRemendOptions : remendOptions);
 	} catch {
 		// Repair is best-effort: unrepaired text still parses, it only shows a dangling marker.
-		return text;
 	}
+	for (const repair of options.repairs ?? []) {
+		try {
+			const next = repair(repaired);
+			// A repair only appends: one that rewrites what was written could show text the
+			// writer never wrote, so its result is ignored.
+			if (typeof next === "string" && next.startsWith(repaired)) repaired = next;
+		} catch {
+			// Best-effort as above: a plugin's repair that throws is skipped.
+		}
+	}
+	return repaired;
 }
 
 function runLength(text: string, start: number, char: string): number {

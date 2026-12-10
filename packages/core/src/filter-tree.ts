@@ -27,7 +27,7 @@
 
 import type { Parents, Root, RootContent } from "hast";
 import { urlAttributes } from "html-url-attributes";
-import { visit } from "unist-util-visit";
+import { SKIP, visit } from "unist-util-visit";
 import type { CoreOptions } from "./types.js";
 import { defaultUrlTransform } from "./url-transform.js";
 
@@ -115,6 +115,12 @@ export function filterTree(tree: Root, options: Readonly<CoreOptions>): Root {
 
 		if (node.type !== "element") {
 			return undefined;
+		}
+
+		// A plugin block's content is drawn and sealed, or is core's own markup: the filter props
+		// neither remove it nor walk into it (research R4, recorded in react-markdown-parity.md).
+		if (node.tagName === "playmd-block" || node.tagName === "playmd-inline") {
+			return SKIP;
 		}
 
 		for (const [key, tagNames] of Object.entries(urlAttributes)) {
