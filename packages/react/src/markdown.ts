@@ -26,7 +26,7 @@ export function Markdown(options: Readonly<Options>): ReactElement {
 function MarkdownView(options: Readonly<Options>): ReactElement {
 	// With `isStreaming`, a client component renders block by block; without it, the S1 path.
 	if (options.isStreaming) return createElement(StreamingMarkdown, options);
-	return toReact(toHastSync(options), options.components);
+	return toReact(toHastSync(options), options);
 }
 
 const MarkdownMemo = memo(MarkdownView, sameOptions);

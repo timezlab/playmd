@@ -24,10 +24,12 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import type { EngineTheme, Plugin } from "@playmd/core";
 import type { Element, Root } from "hast";
 import { toJsxRuntime } from "hast-util-to-jsx-runtime";
 import type { ComponentType, JSX, ReactElement } from "react";
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
+import { blockComponent } from "./block-component.js";
 
 /** Extra props a component receives: the hast element it draws. */
 export interface ExtraProps {
@@ -41,14 +43,33 @@ export type Components = {
 		| keyof JSX.IntrinsicElements;
 };
 
-/** Stage 7: a filtered tree from @playmd/core to React elements. */
-export function toReact(
-	tree: Root,
-	components: Readonly<Components> | null | undefined,
-): ReactElement {
+/** What stage 7 needs from the props besides the tree. */
+export interface EmitOptions {
+	readonly components?: Readonly<Components> | null | undefined;
+	readonly plugins?: readonly Plugin[] | null | undefined;
+	readonly theme?: EngineTheme | null | undefined;
+}
+
+// Tag names core gives plugin blocks; their component is playmd's own (contracts/public-api.md).
+const reservedTagNames = ["playmd-block", "playmd-inline"] as const;
+
+/**
+ * Stage 7: a filtered tree from @playmd/core to React elements. Plugin blocks render through
+ * playmd's block component; a consumer component for their tag names is a setup error.
+ */
+export function toReact(tree: Root, options: Readonly<EmitOptions>): ReactElement {
+	const components = options.components;
+	for (const name of reservedTagNames) {
+		if (components && Object.hasOwn(components, name)) {
+			throw new Error(
+				`\`components\` cannot set "${name}": it is a reserved tag name of playmd's plugin blocks`,
+			);
+		}
+	}
+	const block = blockComponent(options.plugins, options.theme);
 	return toJsxRuntime(tree, {
 		Fragment,
-		components,
+		components: { ...components, "playmd-block": block, "playmd-inline": block } as Components,
 		ignoreInvalidStyle: true,
 		jsx,
 		jsxs,

@@ -1,7 +1,10 @@
-// The public surface of @playmd/react (specs/001-core-react-parity/contracts/public-api.md).
-export type { AllowElement, BlockKind, Plugin, UrlTransform } from "@playmd/core";
+// The public surface of @playmd/react (specs/001-core-react-parity/contracts/public-api.md, as
+// extended by specs 002 and 003).
+export type { AllowElement, BlockKind, EngineTheme, Plugin, UrlTransform } from "@playmd/core";
 export { defaultUrlTransform, remoteImagesUrlTransform } from "@playmd/core";
 export { useIsIncomplete } from "./block-context.js";
+export { emitSealed } from "./emit-sealed.js";
+export { PlaymdHostProvider, type PlaymdHostValue } from "./host-context.js";
 export { Markdown, type Options } from "./markdown.js";
 export { MarkdownAsync } from "./markdown-async.js";
 export { type HooksOptions, MarkdownHooks } from "./markdown-hooks.js";

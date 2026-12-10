@@ -13,11 +13,13 @@
 		"typecheck": "pnpm -r --if-present typecheck",
 		"test": "vitest run",
 		"build": "pnpm -r --if-present build",
-		"verify": "pnpm lint && pnpm typecheck && pnpm test"
+		"verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm test:browser",
+		"test:browser": "node packages/react/test-browser/run.mjs"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.6.10",
 		"@types/node": "^22.20.7",
+		"playwright-core": "1.65.2",
 		"typescript": "^7.0.2",
 		"vitest": "^5.1.2"
 	}

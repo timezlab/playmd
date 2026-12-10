@@ -27,7 +27,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { createFile, createProcessor, filterTree } from "@playmd/core";
+import { createFile, createProcessor, filterTree, resolveTree } from "@playmd/core";
 import type { Root } from "hast";
 import { type ReactElement, type ReactNode, useEffect, useMemo, useState } from "react";
 import type { Options } from "./markdown.js";
@@ -80,7 +80,9 @@ export function MarkdownHooks(options: Readonly<HooksOptions>): ReactElement | R
 		throw error;
 	}
 
-	return tree ? toReact(filterTree(tree, options), options.components) : options.fallback;
+	return tree
+		? toReact(filterTree(resolveTree(tree, options), options), options)
+		: options.fallback;
 }
 
 /**

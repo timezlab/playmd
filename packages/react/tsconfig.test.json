@@ -6,9 +6,13 @@
 		"types": ["node"],
 		"paths": {
 			"@playmd/core": ["../core/src/index.ts"],
+			"@playmd/plugin-code": ["../plugin-code/src/index.ts"],
+			"@playmd/plugin-columns": ["../plugin-columns/src/index.ts"],
+			"@playmd/plugin-ink": ["../plugin-ink/src/index.ts"],
+			"@playmd/plugin-math": ["../plugin-math/src/index.ts"],
 			"@playmd/react": ["./src/index.ts"]
 		}
 	},
-	"include": ["src", "test"],
+	"include": ["src", "test", "test-browser/page"],
 	"exclude": []
 }
