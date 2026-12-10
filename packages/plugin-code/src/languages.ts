@@ -1,0 +1,53 @@
+/**
+ * The built-in grammars (research R8): a fence language or alias to a loader. Each loader is a
+ * dynamic import, so a bundler makes each grammar its own chunk and a page loads only the ones
+ * its documents use (FR-019, US6 scenario 2). A consumer's map replaces this one.
+ */
+export type LanguageLoader = () => Promise<unknown>;
+
+export const builtInLanguages: Readonly<Record<string, LanguageLoader>> = Object.freeze({
+	bash: () => import("@shikijs/langs/bash"),
+	c: () => import("@shikijs/langs/c"),
+	cpp: () => import("@shikijs/langs/cpp"),
+	"c++": () => import("@shikijs/langs/cpp"),
+	cs: () => import("@shikijs/langs/csharp"),
+	csharp: () => import("@shikijs/langs/csharp"),
+	css: () => import("@shikijs/langs/css"),
+	diff: () => import("@shikijs/langs/diff"),
+	docker: () => import("@shikijs/langs/docker"),
+	dockerfile: () => import("@shikijs/langs/dockerfile"),
+	go: () => import("@shikijs/langs/go"),
+	graphql: () => import("@shikijs/langs/graphql"),
+	html: () => import("@shikijs/langs/html"),
+	java: () => import("@shikijs/langs/java"),
+	javascript: () => import("@shikijs/langs/javascript"),
+	js: () => import("@shikijs/langs/javascript"),
+	json: () => import("@shikijs/langs/json"),
+	jsx: () => import("@shikijs/langs/jsx"),
+	kotlin: () => import("@shikijs/langs/kotlin"),
+	kt: () => import("@shikijs/langs/kotlin"),
+	lua: () => import("@shikijs/langs/lua"),
+	markdown: () => import("@shikijs/langs/markdown"),
+	md: () => import("@shikijs/langs/markdown"),
+	php: () => import("@shikijs/langs/php"),
+	py: () => import("@shikijs/langs/python"),
+	python: () => import("@shikijs/langs/python"),
+	r: () => import("@shikijs/langs/r"),
+	rb: () => import("@shikijs/langs/ruby"),
+	ruby: () => import("@shikijs/langs/ruby"),
+	rs: () => import("@shikijs/langs/rust"),
+	rust: () => import("@shikijs/langs/rust"),
+	scss: () => import("@shikijs/langs/scss"),
+	sh: () => import("@shikijs/langs/shellscript"),
+	shell: () => import("@shikijs/langs/shellscript"),
+	sql: () => import("@shikijs/langs/sql"),
+	swift: () => import("@shikijs/langs/swift"),
+	toml: () => import("@shikijs/langs/toml"),
+	ts: () => import("@shikijs/langs/typescript"),
+	tsx: () => import("@shikijs/langs/tsx"),
+	typescript: () => import("@shikijs/langs/typescript"),
+	xml: () => import("@shikijs/langs/xml"),
+	yaml: () => import("@shikijs/langs/yaml"),
+	yml: () => import("@shikijs/langs/yaml"),
+	zsh: () => import("@shikijs/langs/shellscript"),
+});

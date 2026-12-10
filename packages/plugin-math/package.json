@@ -1,0 +1,33 @@
+{
+	"name": "@playmd/plugin-math",
+	"version": "0.0.0",
+	"private": true,
+	"description": "Math blocks and inline math, typeset by KaTeX. No DOM and no React.",
+	"type": "module",
+	"sideEffects": false,
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		}
+	},
+	"files": [
+		"dist"
+	],
+	"scripts": {
+		"build": "tsc -p tsconfig.json",
+		"typecheck": "tsc -p tsconfig.test.json"
+	},
+	"dependencies": {
+		"@playmd/core": "workspace:*",
+		"@types/hast": "3.0.5",
+		"@types/mdast": "4.0.4",
+		"katex": "0.19.1",
+		"mdast-util-from-markdown": "2.1.0",
+		"mdast-util-math": "3.0.0",
+		"micromark-factory-space": "2.1.0",
+		"micromark-util-character": "2.1.1",
+		"micromark-util-symbol": "2.0.1",
+		"micromark-util-types": "2.0.3"
+	}
+}

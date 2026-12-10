@@ -115,3 +115,51 @@ describe("typecheck: core has no DOM", () => {
 		expect(result.stdout + result.stderr).toContain("HTMLElement");
 	});
 });
+
+// Plan 003: the plugin packages hold the same line as core (no React, no DOM, no node: in src).
+describe.each(["plugin-math", "plugin-code", "plugin-columns", "plugin-ink"])(
+	"gates for packages/%s",
+	(name) => {
+		const packageDir = join(repoRoot, "packages", name);
+
+		it("accepts a plain module in src", () => {
+			const result = lintProbe(join(packageDir, "src"), "export const one = 1;\n");
+			expect(result.status, result.stdout + result.stderr).toBe(0);
+		});
+
+		it.each([
+			["react", 'import { useState } from "react";\nexport const hook = useState;\n'],
+			["node:fs", 'import { readFileSync } from "node:fs";\nexport const read = readFileSync;\n'],
+		])("rejects %s in src", (_import, source) => {
+			const result = lintProbe(join(packageDir, "src"), source);
+			expect(result.status).not.toBe(0);
+			expect(result.stdout + result.stderr).toContain("noRestrictedImports");
+		});
+
+		it("rejects react in test", () => {
+			const result = lintProbe(
+				join(packageDir, "test"),
+				'import { useState } from "react";\nexport const hook = useState;\n',
+			);
+			expect(result.status).not.toBe(0);
+			expect(result.stdout + result.stderr).toContain("noRestrictedImports");
+		});
+
+		it("rejects the DOM global document in the type check", () => {
+			const scratchDir = makeScratchDir(join(packageDir, "test"));
+			writeFileSync(join(scratchDir, "probe.ts"), "export const body = document.body;\n");
+			writeFileSync(
+				join(scratchDir, "tsconfig.json"),
+				JSON.stringify({
+					extends: "../../tsconfig.json",
+					compilerOptions: { rootDir: ".", noEmit: true },
+					include: ["probe.ts"],
+					exclude: [],
+				}),
+			);
+			const result = runNodeScript(tscScript, ["-p", scratchDir]);
+			expect(result.status).not.toBe(0);
+			expect(result.stdout + result.stderr).toContain("document");
+		});
+	},
+);

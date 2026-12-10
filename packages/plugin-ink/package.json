@@ -1,0 +1,25 @@
+{
+	"name": "@playmd/plugin-ink",
+	"version": "0.0.0",
+	"private": true,
+	"description": "Ink: palette colours of spans and ==highlight==, taken from the theme. No DOM and no React.",
+	"type": "module",
+	"sideEffects": false,
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		}
+	},
+	"files": [
+		"dist"
+	],
+	"scripts": {
+		"build": "tsc -p tsconfig.json",
+		"typecheck": "tsc -p tsconfig.test.json"
+	},
+	"dependencies": {
+		"@playmd/core": "workspace:*",
+		"@types/hast": "3.0.5"
+	}
+}

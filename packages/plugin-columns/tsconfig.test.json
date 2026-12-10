@@ -1,0 +1,13 @@
+{
+	"extends": "./tsconfig.json",
+	"compilerOptions": {
+		"rootDir": "..",
+		"noEmit": true,
+		"types": ["node"],
+		"paths": {
+			"@playmd/core": ["../core/src/index.ts"]
+		}
+	},
+	"include": ["src", "test"],
+	"exclude": []
+}

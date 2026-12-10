@@ -1,0 +1,28 @@
+{
+	"name": "@playmd/plugin-code",
+	"version": "0.0.0",
+	"private": true,
+	"description": "Highlighted code fences, coloured by Shiki with its JavaScript regex engine. No DOM and no React.",
+	"type": "module",
+	"sideEffects": false,
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		}
+	},
+	"files": [
+		"dist"
+	],
+	"scripts": {
+		"build": "tsc -p tsconfig.json",
+		"typecheck": "tsc -p tsconfig.test.json"
+	},
+	"dependencies": {
+		"@playmd/core": "workspace:*",
+		"@shikijs/core": "4.6.1",
+		"@shikijs/engine-javascript": "4.6.1",
+		"@shikijs/langs": "4.6.1",
+		"@types/hast": "3.0.5"
+	}
+}
