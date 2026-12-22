@@ -13,8 +13,9 @@
 		"typecheck": "pnpm -r --if-present typecheck",
 		"test": "vitest run",
 		"build": "pnpm -r --if-present build",
-		"verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm test:browser",
-		"test:browser": "node packages/react/test-browser/run.mjs"
+		"verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm test:browser && pnpm test:docs",
+		"test:browser": "node packages/react/test-browser/run.mjs",
+		"test:docs": "node apps/docs/test/run.mjs"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.6.10",

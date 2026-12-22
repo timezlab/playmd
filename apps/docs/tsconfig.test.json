@@ -1,0 +1,21 @@
+{
+	"extends": "./tsconfig.json",
+	"compilerOptions": {
+		"incremental": false,
+		"types": ["node", "next", "next/image-types/global"],
+		"paths": {
+			"@playmd/core": ["../../packages/core/src/index.ts"],
+			"@playmd/next": ["../../packages/next/src/index.ts"],
+			"@playmd/plugin-code": ["../../packages/plugin-code/src/index.ts"],
+			"@playmd/plugin-columns": ["../../packages/plugin-columns/src/index.ts"],
+			"@playmd/plugin-d2": ["../../packages/plugin-d2/src/index.ts"],
+			"@playmd/plugin-echarts": ["../../packages/plugin-echarts/src/index.ts"],
+			"@playmd/plugin-graphviz": ["../../packages/plugin-graphviz/src/index.ts"],
+			"@playmd/plugin-ink": ["../../packages/plugin-ink/src/index.ts"],
+			"@playmd/plugin-math": ["../../packages/plugin-math/src/index.ts"],
+			"@playmd/plugin-mermaid": ["../../packages/plugin-mermaid/src/index.ts"],
+			"@playmd/react": ["../../packages/react/src/index.ts"]
+		}
+	},
+	"include": ["app", "next.config.ts"]
+}

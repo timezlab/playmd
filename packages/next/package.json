@@ -1,0 +1,37 @@
+{
+	"name": "@playmd/next",
+	"version": "0.0.0",
+	"private": true,
+	"description": "Next.js wiring: an async Server Component that renders markdown through a server host kept per theme. No drawing and no sealing of its own.",
+	"type": "module",
+	"sideEffects": false,
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		}
+	},
+	"files": [
+		"dist"
+	],
+	"scripts": {
+		"build": "tsc -p tsconfig.json",
+		"typecheck": "tsc -p tsconfig.test.json"
+	},
+	"peerDependencies": {
+		"next": ">=16.5.0",
+		"react": "^19"
+	},
+	"dependencies": {
+		"@playmd/core": "workspace:*",
+		"@playmd/react": "workspace:*",
+		"server-only": "0.0.1"
+	},
+	"devDependencies": {
+		"@playmd/plugin-graphviz": "workspace:*",
+		"@types/react": "19.3.3",
+		"@types/react-dom": "19.3.0",
+		"react": "19.3.1",
+		"react-dom": "19.3.1"
+	}
+}

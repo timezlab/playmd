@@ -1,9 +1,16 @@
+import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
 // Tests run against the source of each package, not its dist/, so a test never sees a stale
 // build and `pnpm verify` needs no build first.
 const sourceEntry = (path: string) => fileURLToPath(new URL(path, import.meta.url));
+
+// `server-only` throws unless the "react-server" condition is set, which a Next.js server build
+// sets and vitest does not; the tests take the empty module that condition picks.
+const fromNext = createRequire(new URL("./packages/next/package.json", import.meta.url));
+const serverOnlyEmpty = join(dirname(fromNext.resolve("server-only")), "empty.js");
 
 export default defineConfig({
 	resolve: {
@@ -18,6 +25,8 @@ export default defineConfig({
 			"@playmd/plugin-d2": sourceEntry("./packages/plugin-d2/src/index.ts"),
 			"@playmd/plugin-echarts": sourceEntry("./packages/plugin-echarts/src/index.ts"),
 			"@playmd/plugin-mermaid": sourceEntry("./packages/plugin-mermaid/src/index.ts"),
+			"@playmd/next": sourceEntry("./packages/next/src/index.ts"),
+			"server-only": serverOnlyEmpty,
 		},
 	},
 	test: {

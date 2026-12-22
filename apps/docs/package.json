@@ -1,0 +1,33 @@
+{
+	"name": "@playmd/docs",
+	"version": "0.0.0",
+	"private": true,
+	"description": "The docs app: one page with every visual block, rendered on the server. Private; no package depends on it.",
+	"type": "module",
+	"scripts": {
+		"build:app": "next build",
+		"start:app": "next start",
+		"typecheck": "tsc -p tsconfig.test.json"
+	},
+	"dependencies": {
+		"@playmd/next": "workspace:*",
+		"@playmd/plugin-code": "workspace:*",
+		"@playmd/plugin-columns": "workspace:*",
+		"@playmd/plugin-d2": "workspace:*",
+		"@playmd/plugin-echarts": "workspace:*",
+		"@playmd/plugin-graphviz": "workspace:*",
+		"@playmd/plugin-ink": "workspace:*",
+		"@playmd/plugin-math": "workspace:*",
+		"@playmd/plugin-mermaid": "workspace:*",
+		"@playmd/react": "workspace:*",
+		"katex": "0.19.1",
+		"next": "16.5.1",
+		"react": "19.3.1",
+		"react-dom": "19.3.1"
+	},
+	"devDependencies": {
+		"@types/react": "19.3.3",
+		"@types/react-dom": "19.3.0",
+		"playwright-core": "1.65.2"
+	}
+}
