@@ -62,13 +62,15 @@ App Router; Electron's renderer counts as a browser.
 **Performance Goals**:
 
 - SC-001 to SC-009 hold.
-- Each engine's size cap is set where its median draw is under 1 s (R4), far under the 15 s
+- Each engine's size cap is set where its median draw is under 1 s (R4; Graphviz and Mermaid
+  also cap edges, layouts and attributes, per R4's amendment), far under the 15 s
   limit.
 - The S3a render cost (median about 4 ms per update for 20 KB) does not regress by more than 10%.
 
 **Constraints**:
 
-- Rules 1 to 3 and 8 of `AGENTS.md` cover the four new plugin packages and `@playmd/next`.
+- Rules 1 to 3 and 8 of `AGENTS.md` cover the four new plugin packages; rules 2, 3 and 8 cover
+  `@playmd/next`, which is a React package.
 - No plugin returns a trusted format; every diagram is `{ format: "svg" }` (FR-007).
 - No engine is imported at module level: each loads inside `draw` (FR-015).
 - Output for S3a's kinds is unchanged (FR-004).
@@ -112,6 +114,11 @@ research R10:
 | `elkjs` 0.12.2 | `mermaid` | `EPL-2.0 OR GPL-3.0-or-later` | deferred to S10; only `plugin-mermaid` consumers get it |
 | `khroma` 2.1.0 | `mermaid` | registry field empty | deferred to S10 |
 | `@d2lang/d2` 0.3.0 | direct | MPL-2.0 | used unmodified; deferred to S10 with the rest |
+| `@img/sharp-win32-x64` 0.35.6 (and its other platform builds) | `next` (optional, image optimisation) | `Apache-2.0 AND LGPL-3.0-or-later` | reaches only `apps/docs` and consumers who already run Next.js; deferred to S10 |
+| `caniuse-lite` 1.0.30001832 | `next` | CC-BY-4.0 (data) | build-time data of Next.js; deferred to S10 |
+
+Lockfile check after the T004 install (2026-12-10): 178 new entries, 0 OSV hits, 0 install
+scripts. `dompurify` 3.5.1 (via `mermaid`) is `MPL-2.0 OR Apache-2.0`, used under Apache-2.0.
 
 Any other non-permissive licence that the post-install lockfile check shows is added to this
 table before the task is marked done.

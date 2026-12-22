@@ -97,9 +97,103 @@ the S2 measurement above, so these times are higher than that table's; compare w
 table only. The worktree checked the fixture out with CRLF line endings (21,656 B against
 20,606 B); stage 0 normalizes both to the same text.
 
+## S3b: diagrams
+
+Measured 2026-12-11 with `measure:posters` (Node, server host, the caps lifted, median of 5
+after a warm-up) and the browser suite's Mermaid timing mode (headless Chrome 158, median of
+3 after a warm-up). The machine was quiet (CPU load 9% before the runs). Each Node row gives
+two runs, one after the other; the first was the noisier [verified].
+
+### Graphviz, by layout and edge count
+
+The graph is the densest case the edge cap must hold: two edges per node, each to a node far
+behind it, so most edges cross (`n{i} -> n{(i·13) mod 97}`, `n{i} -> n{(i·29) mod 89}`).
+
+| Layout | 50 | 100 | 150 | 200 | 300 edges |
+|---|---|---|---|---|---|
+| dot | 23 / 22 ms | 38 / 41 ms | 133 / 144 ms | 823 / 527 ms | 1,927 / 1,452 ms |
+| neato | 17 / 21 ms | 47 / 51 ms | 120 / 88 ms | 112 / 74 ms | 269 / 225 ms |
+| twopi | 14 / 14 ms | 19 / 17 ms | 34 / 27 ms | 43 / 47 ms | 39 / 47 ms |
+| osage | 13 / 9 ms | 24 / 13 ms | 31 / 19 ms | 36 / 28 ms | 52 / 65 ms |
+| patchwork | 9 / 11 ms | 19 / 15 ms | 14 / 16 ms | 17 / 13 ms | 25 / 28 ms |
+| circo (refused) | 13 / 36 ms | 316 / 273 ms | 1,963 / 1,465 ms | 4,961 / 3,530 ms | not run |
+| fdp (refused) | 24 / 25 ms | 388 / 310 ms | 1,253 / 978 ms | 1,714 / 1,311 ms | 4,514 / 2,878 ms |
+
+What the plugin's `parse` refuses, before Graphviz sees the text:
+
+- more than **150 edges**, counted from the text, with `a -> {b c}` counted as two and a
+  set on both sides as their product;
+- a **layout** other than dot, neato, twopi, osage or patchwork: circo and fdp grow too fast
+  (the rows above), and sfdp is untested;
+- the attributes that set how long Graphviz may work: `nslimit`, `nslimit1`, `mclimit`,
+  `searchsize`, `remincross`, `maxiter`, `epsilon`. With `maxiter=1e7 epsilon=0`, neato
+  ran 104 s on 30 nodes, and `nslimit=1e9` with its kin ran 8.5 s on 150 edges, in earlier
+  runs on this machine [verified];
+- more than **20,000 characters**.
+
+Graphviz runs as wasm on the page's own thread, so the host's 15 s limit cannot stop it. In
+the browser suite the largest block `parse` accepts (1,869 B, 150 dense edges, dot) drew in
+226 to 398 ms [verified].
+
+### D2
+
+| Source | Run 1 | Run 2 |
+|---|---|---|
+| 1 KB | 129 ms | 71 ms |
+| 5 KB | 303 ms | 173 ms |
+| 10 KB | 629 ms | 290 ms |
+| 20 KB | refused by D2 | refused by D2 |
+
+At 20 KB D2's own dagre layout stops: "dagre layout object count 1118 exceeds safe limit of
+1024", which gives the fallback. The plugin's cap is 20,000 characters. D2 runs in a worker,
+so its own timer (`timeoutMs`) and the host's limit both stop it. In the browser suite the
+pathological block (20,008 B) showed the fallback after 711 to 1,421 ms [verified].
+
+### ECharts
+
+| Source | Run 1 | Run 2 |
+|---|---|---|
+| 1 KB | 26 ms | 13 ms |
+| 5 KB | 17 ms | 15 ms |
+| 20 KB | 30 ms | 34 ms |
+| 100 KB | 119 ms | 123 ms |
+| 200 KB | 299 ms | 205 ms |
+
+The cap is 100,000 characters. ECharts runs on the page's own thread; the line series above is
+the cheap case, and a crafted option set may be slower per byte [unverified]. The browser
+suite's pathological block (100,015 B, one byte over the cap) showed the fallback in 164 to
+232 ms [verified].
+
+### Mermaid, in the browser
+
+Mermaid draws only in a browser. One edge per line, median of 3:
+
+| Type | 25 | 50 | 100 | 150 | 200 | 300 edges |
+|---|---|---|---|---|---|---|
+| flowchart | 198 ms | 326 ms | 553 ms | refused by Mermaid | | |
+| stateDiagram-v2 | 305 ms | 552 ms | 838 ms | 1,445 ms | 1,621 ms | 2,322 ms |
+| classDiagram | 386 ms | 674 ms | 986 ms | 1,591 ms | 2,008 ms | over 3 s |
+
+The plugin sets Mermaid's own `maxEdges` to **100**, which Mermaid checks only for
+flowcharts. For class and state diagrams the plugin's `parse` counts relation lines (`--`
+or `..`, comments excluded) and refuses more than 100. The cap is 20,000 characters, and only
+flowchart, graph, sequenceDiagram, classDiagram and stateDiagram-v2 are accepted. In the
+browser suite the largest state diagram `parse` accepts (1,400 B, 100 relations) drew in 1.3
+to 2.2 s [verified]. An earlier, denser flowchart took 17 s at 5 KB before these caps
+[verified].
+
+### What remains
+
+Graphviz, ECharts and Mermaid run on the page's own thread: the caps above bound the inputs
+that were measured, not every input under them. A source crafted to be slow under the caps may
+still block a page or a server render past the host's limit [unverified]. Running these
+engines in a worker, as D2 already does, is the fix; it is recorded in
+[tech-debt](../tech-debt.md).
+
 ## Versions
 
-Node 24.23.0 on Windows, jsdom 31.0.1, React 19.3.1, remark-gfm 4.0.1; the rest as in
+Node 24.23.0 on Windows, jsdom 31.0.1, React 19.3.1, remark-gfm 4.0.1, Chrome 158 for the
+browser suite; the engines and the rest as in
 [bundle-baseline](bundle-baseline.md).
 
 ## Reproduce
@@ -108,6 +202,7 @@ Node 24.23.0 on Windows, jsdom 31.0.1, React 19.3.1, remark-gfm 4.0.1; the rest 
 pnpm build
 pnpm --filter @playmd/react measure:render
 pnpm --filter @playmd/react measure:posters
+PLAYMD_MEASURE_MERMAID=only node packages/react/test-browser/run.mjs
 ```
 
 Times vary with the machine and its load; compare runs on one machine.

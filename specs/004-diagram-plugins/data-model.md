@@ -58,7 +58,7 @@ One package per engine (FR-005). Each is a `Plugin` with one `DrawnBlockKind`.
 | Package | Kind `name` | `match.fence` | `where` | Engine, loaded on first draw | Options |
 |---|---|---|---|---|---|
 | `@playmd/plugin-graphviz` | `dot` | `["dot"]` | `"both"` | `@viz-js/viz` | none |
-| `@playmd/plugin-d2` | `d2` | `["d2"]` | `"both"`, or `"server"` by option | `@d2lang/d2` | `where`, `pad`, `fonts` (TTF bytes) |
+| `@playmd/plugin-d2` | `d2` | `["d2"]` | `"both"`, or `"server"` by option | `@d2lang/d2` | `where`, `pad`, `fonts` (TTF bytes), `timeoutMs` (default 14,000) |
 | `@playmd/plugin-echarts` | `echarts` | `["echarts"]` | `"both"` | `echarts` | `width`, `height` |
 | `@playmd/plugin-mermaid` | `mermaid` | `["mermaid"]` | `"browser"` | `mermaid` | none |
 
@@ -82,6 +82,7 @@ Rules common to all four:
 | Section | Holds | Expected |
 |---|---|---|
 | valid | at least three diagrams of different shapes or types | a sealed picture each |
+| pathological | a body just under the cap, built to be slow | drawn or fallback, within the host's limit |
 | broken | one syntax error with a known line; for ECharts, bad JSON and a refused key | an error box each |
 | hostile | `javascript:` links, outside images, icons and fonts, labels with `<script>`, `<img onerror>` and `<style>` aimed at `body` | sealed, 0 requests, nothing outside the picture changes |
 | large | a body just over the cap | the source in a box; the engine is not called |

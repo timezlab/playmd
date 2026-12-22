@@ -1,7 +1,8 @@
 # Roadmap
 
-**Status:** in progress. **Last updated:** 2026-12-10. S0 is answered in part; S1 is built and waits for CI on a push; S2 is built
-([spec 002](../../specs/002-streaming/spec.md)); S3a is built ([spec 003](../../specs/003-visual-plugins/spec.md)), S3b is next.
+**Status:** in progress. **Last updated:** 2026-12-11. S0 is answered in part; S1 is built and waits for CI on a push; S2 is built
+([spec 002](../../specs/002-streaming/spec.md)); S3a is built ([spec 003](../../specs/003-visual-plugins/spec.md)); S3b is built
+([spec 004](../../specs/004-diagram-plugins/spec.md)), S4 is next.
 
 Eleven slices. A slice is done when its "Done when" lines are observable, not
 when the code is written. Slices run in order except where the dependency
@@ -177,6 +178,18 @@ The D2, Mermaid, Graphviz and ECharts plugins, `@playmd/next` and `apps/docs`.
 - On a server host, a kind with `where: "browser"` (Mermaid) returns its
   fallback and the HTML already shows its source. S3a proves the mechanism with
   a test kind (`packages/core/test/hosts.test.ts`); S3b shows it with Mermaid.
+
+**Built (2026-12-11).** `pnpm test:docs` builds `apps/docs` with `next build`, serves it, and
+reads the HTML before any script runs: typeset math, coloured code, the columns, the ink marks
+and one sealed `svg` each for D2, Graphviz and ECharts are in it, and Mermaid's source is in
+its box. In Chromium the Mermaid picture then replaces the box, with no hydration message, and
+the page's client chunks hold no code of the three server engines. The Mermaid line also has
+`packages/plugin-mermaid/test/mermaid.test.ts`. Each engine has a corpus with an approved list
+of what the sealer drops and a hostile fixture (`pnpm test:browser`); the bundle test now
+checks one entry per diagram plugin. The sealers load on first use, which closed the S3a debt of
+every page carrying the SVG sanitizer. Graphviz, Mermaid and ECharts run on the page's thread,
+bounded by caps in their `parse` (see [render-cost](../reference/render-cost.md#s3b-diagrams)
+and [tech-debt](../tech-debt.md)).
 
 ## S4: parameters and expressions
 

@@ -2,11 +2,11 @@
 
 **Partly built.** S2 parses fenced divs, spans and highlight, behind a plugin;
 S3a builds the code fence info string and the static blocks: math, code,
-columns and ink (below). The diagram kinds, tier-1 to tier-3 kinds and inline
-bindings are still proposed;
-S3b to S7 build them. When code and this page disagree, the code is right. This page is also the source for the
-instructions an agent reads to write valid blocks (S9), so it names what is
-allowed and what is not.
+columns and ink; S3b builds the diagrams: D2, Graphviz, ECharts and Mermaid
+(below). The tier-1 to tier-3 kinds and inline bindings are still proposed;
+S4 to S7 build them. When code and this page disagree, the code is right. This
+page is also the source for the instructions an agent reads to write valid
+blocks (S9), so it names what is allowed and what is not.
 
 ## Forms
 
@@ -67,7 +67,7 @@ plugin with `syntax: true` switches this syntax on; without one, `:::` lines,
 | Kind | Tier | Body | Attributes | Slice |
 |---|---|---|---|---|
 | `math`, code | static | TeX, or source code | code: per its kind (ADR 0010) | S3a, built |
-| `d2`, `mermaid`, `dot`, `echarts` | static | source text or JSON | defined in S3b | S3b |
+| `d2`, `mermaid`, `dot`, `echarts` | static | source text or JSON | none | S3b, built |
 | `params` | 1 | JSON object of parameter declarations | none | S4 |
 | `data` | 1 | CSV or JSON | `name` | S4 |
 | `metric` | 1 | JSON: `label`, `unit`, `value` | `bind`, `compare` | S4 |
@@ -158,6 +158,44 @@ Right.
   the theme does not define leaves the word unstyled.
 - A `style`, an event attribute or a class outside the palette never reaches
   the page.
+
+## Diagrams (S3b)
+
+Built in S3b ([spec 004](../../specs/004-diagram-plugins/spec.md)). One plugin per engine:
+`@playmd/plugin-d2`, `@playmd/plugin-graphviz`, `@playmd/plugin-echarts` and
+`@playmd/plugin-mermaid`. Each draws an SVG that the sealer checks before it reaches the page
+([ADR 0009](../decisions/0009-inline-svg-after-a-sanitizer-that-also-scopes-it.md)). The colours
+and font come from the consumer's theme.
+
+| Fence | Body | Drawn on | Error box when |
+|---|---|---|---|
+| `d2` | D2 | server and browser (`d2Plugin({ where: "server" })`: server only) | an attribute; D2's `validate` reports an error, such as a `javascript:` link |
+| `dot` | Graphviz DOT | server and browser | an attribute; more than 150 edges; a `layout` other than `dot`, `neato`, `twopi`, `osage` or `patchwork`; one of the attributes that set how long Graphviz works (`nslimit`, `nslimit1`, `mclimit`, `searchsize`, `remincross`, `maxiter`, `epsilon`); Graphviz reports a syntax error |
+| `echarts` | an ECharts option as JSON | server and browser | an attribute; not JSON; a key `image`, `graphic`, `geo` or `map`, a key ending in `Url`, an `image://` string, or a `__proto__`, `constructor` or `prototype` key |
+| `mermaid` | Mermaid | browser only | an attribute; a diagram type off the list below; a `%%{init` directive or front matter; a class or state diagram with more than 100 relations; Mermaid's `parse` fails, as it does for a flowchart with more than 100 edges |
+
+````markdown
+```d2
+reader -> cache: get
+```
+````
+
+- No diagram fence takes attributes: ```` ```dot {layout=neato} ```` is an error box. Settings go in
+  the body, in the engine's own syntax.
+- The error box gives the document line when the engine reports one.
+- A block over its size cap shows its source and never reaches the engine; the caps are in
+  [render-cost](render-cost.md). A draw that does not finish within the host's time limit
+  (15 s by default) shows the source too.
+- On a server, a Mermaid block shows its source until the browser draws it.
+- Mermaid draws `flowchart` (or `graph`), `sequenceDiagram`, `classDiagram` and
+  `stateDiagram-v2`, with its labels as SVG text. The older `stateDiagram` is refused.
+- The edge caps and the refused Graphviz layouts and attributes bound how long an engine that
+  runs on the page's own thread can work; [render-cost](render-cost.md#s3b-diagrams) has the
+  measurements behind them.
+- An ECharts body is data: a `formatter` written as a string stays text, and nothing in it runs.
+  The chart is 640 by 400 pixels unless the consumer sets `echartsPlugin({ width, height })`.
+- Links are kept when they are `http`, `https` or `mailto`; outside images and icons are
+  dropped, so a diagram makes no request.
 
 ## Parameters
 

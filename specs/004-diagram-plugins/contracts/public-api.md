@@ -14,6 +14,7 @@ New exports:
 | Export | Kind | Purpose |
 |---|---|---|
 | `InvalidSource` | type | What `draw` returns when the document's text is wrong (R2) |
+| `invalidContent(kind, block, { reason, line })` | function | The error box for a ready block whose draw returned `InvalidSource`; `BlockSlot` uses it, so the browser shows the same box as `toHast` |
 
 Changed, additive:
 
@@ -53,6 +54,8 @@ interface D2PluginOptions {
   readonly where?: "both" | "server";
   /** Pixels around the drawing. Default: D2's own. */
   readonly pad?: number;
+  /** Milliseconds before the D2 worker is dropped. Default 14,000; keep it under the host's limit. */
+  readonly timeoutMs?: number;
   /** TrueType bytes; without them D2 uses its own font (plan, Deviations). */
   readonly fonts?: {
     readonly regular: Uint8Array;

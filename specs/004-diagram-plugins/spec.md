@@ -344,6 +344,10 @@ other engines.
   its client code.
 - **SC-006**: The same diagram fixture gives identical pictures, scopes included, through the
   server and the browser host for every engine that draws on both.
+  *Exception, accepted by the user on 2026-12-11:* ECharts sizes text from measured widths,
+  which Node estimates and a browser measures, so its boxes differ by a few pixels. Its pictures
+  must match in everything but numbers: the same elements, attributes and words in the same
+  order (`docs/tech-debt.md`).
 - **SC-007**: The docs page hydrates with 0 hydration errors, and the Mermaid picture appears
   after hydration.
 - **SC-008**: Every broken diagram in the fixture shows an error box with its kind and reason, and

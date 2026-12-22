@@ -5,13 +5,14 @@ interactive and executable blocks (charts, sliders, Python and C cells,
 step-by-step players). One engine for documents and for chat, on Next.js (RSC)
 and Electron. Docs map: `docs/index.md`.
 
-**Status (2026-12-10): S1, S2 and S3a are built. `@playmd/core` turns markdown into a
+**Status (2026-12-11): S1, S2, S3a and S3b are built. `@playmd/core` turns markdown into a
 filtered hast tree, and `@playmd/react` renders it with react-markdown's props;
 react-markdown's suite passes. With `isStreaming`, a growing text renders block
 by block; a plugin with `syntax` switches on `:::` divs, `[x]{.y}` spans and
-`==x==`. Plugins add block kinds: math (KaTeX), code (Shiki), columns and ink
-are built, drawn through a server or browser host and sealed before React
-sees them** (`docs/product/roadmap.md`, `docs/reference/react-markdown-parity.md`). The rest of `ARCHITECTURE.md` and
+`==x==`. Plugins add block kinds: math (KaTeX), code (Shiki), columns, ink and the
+diagrams (D2, Graphviz, ECharts, Mermaid) are built, drawn through a server or
+browser host and sealed before React sees them; `@playmd/next` draws on the
+server under Server Components, and `apps/docs` renders every block** (`docs/product/roadmap.md`, `docs/reference/react-markdown-parity.md`). The rest of `ARCHITECTURE.md` and
 `docs/reference/` describes the intended shape, not shipped code.
 
 | Before you... | Read |
@@ -33,7 +34,9 @@ unified/remark/rehype, React 19, and for S2 `marked`, `remend`, `micromark` with
 its helper packages and `mdast-util-directive`; for S3a `css-tree`,
 `hast-util-from-html` and `property-information` in core, `katex` and
 `mdast-util-math` in plugin-math, Shiki's `@shikijs/*` in plugin-code, `zod` in
-plugin-columns, and `playwright-core` for the browser suite (the lockfile pins
+plugin-columns, and `playwright-core` for the browser suite; for S3b
+`@d2lang/d2`, `@viz-js/viz`, `echarts` and `mermaid` in their plugins,
+`server-only` in `@playmd/next`, and `next` for `apps/docs` (the lockfile pins
 them). The rest arrive with the slice that first needs them,
 each after the supply-chain checks in `.claude/rules/common/security.md`.
 
@@ -92,12 +95,13 @@ exception. Write the label by itself, after the source it grades:
 
 | Command | Does |
 |---|---|
-| `pnpm verify` | lint, then typecheck, then tests, then the browser suite. Run it before you call work done. |
+| `pnpm verify` | lint, then typecheck, then tests, then the browser suite, then the docs app. Run it before you call work done. |
 | `pnpm lint` | `biome check .`: formatting, lint rules and import order, no writes |
 | `pnpm format` | `biome check --write .`: the same, and fixes what it can |
 | `pnpm typecheck` | `tsc` in every package, tests included |
 | `pnpm test` | `vitest run` |
 | `pnpm test:browser` | the hostile SVG suite of ADR 0009 in headless Chrome or Edge (`PLAYMD_BROWSER` points at another Chromium); fails if none is found |
+| `pnpm test:docs` | builds `apps/docs` with `next build`, serves it on port 18113, and checks its HTML with scripts off, then in the browser |
 | `pnpm build` | `tsc` in every package that has a build script |
 
 Biome ignores `docs/`, `.claude/`, `hooks/` and every `fixtures` folder. The

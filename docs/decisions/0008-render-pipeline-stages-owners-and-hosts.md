@@ -144,3 +144,30 @@ research R5) settled two of the questions left open above.
 - **Still open:** whether Electron's main process also serves as a server host.
 
 Recorded with spec 003 on 2026-12-09.
+
+## Amendment, 2026-12-10: a time limit in stage 5, sources an engine refuses, and sealers loaded on first use
+
+The decision stands. Building S3b ([spec 004](../../specs/004-diagram-plugins/spec.md),
+research R1 to R3) added four things to stages 5 and 6.
+
+- **Stage 5 has a time limit.** `HostOptions.drawTimeoutMs`, 15,000 ms by default: a draw that
+  has not settled by then shows the kind's fallback with the reason "took longer than N ms",
+  and is not cached. A timer cannot stop an engine that runs on the page's own thread; for
+  those, the size cap of each kind is the bound (see `render-cost.md` for what that bound is
+  worth per engine).
+- **A draw can say the source is invalid.** `draw` returns a `Poster` or an `InvalidSource`
+  (`{ format: "invalid", reason, line? }`). An invalid source is an error box with its line, as
+  a `parse` error is, and it is cached like a poster: the same text gives the same answer. A
+  draw that throws still shows the fallback, and is not cached.
+- **Stage 6 loads each sealer when a poster first needs it.** The SVG sanitizer and the
+  trusted-HTML parser are dynamic imports keyed by the poster's format, so a page with no
+  poster of that format never loads them. The public `seal` and `sanitizeSvg` stay
+  synchronous; only the pipeline's own path loads lazily. A sealer that fails to load gives the
+  fallback, never an unsealed picture.
+- **A block of the other side stays ready.** A server host given a kind with `where:
+  "browser"` (Mermaid) does not draw it and shows its fallback, as before, but the block keeps
+  its `ready` state with no poster. Stage 7 then hands it to the browser's block component,
+  which draws it after hydration. Before, the block became `fallback` on the server, and a
+  Server Components page never drew it.
+
+Recorded with spec 004 on 2026-12-10.

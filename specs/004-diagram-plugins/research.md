@@ -92,9 +92,11 @@ N ms", the timer is cleared on every path, and the result is not cached.
 A timer cannot stop an engine that runs synchronously on the same thread (Graphviz's wasm,
 ECharts). For those the size cap (R4) is the bound, and the measured draw time at the cap must
 stay well under the limit. D2 runs in a worker on both sides (its `dist/node-esm/worker.js` and
-`dist/browser/worker.js` ship in the package) [verified]; the D2 plugin keeps its own timer just
-below the host's and calls `d2.dispose()` on time-out, so a stuck worker is dropped and the next
-block gets a fresh one. Mermaid is async on the browser's main thread and is bounded by its cap.
+`dist/browser/worker.js` ship in the package) [verified]; the D2 plugin has its own `timeoutMs` option (default 14,000, to
+sit below the host's default; a consumer who lowers the host's limit lowers it too) and calls
+`d2.dispose()` on time-out, so a stuck worker is dropped and the next block gets a fresh one.
+The plugin cannot read the host's limit: `DrawContext` does not carry it, and adding it would be
+one more contract change for one plugin. Mermaid is async on the browser's main thread and is bounded by its cap.
 
 **Rationale.** 15 s covers a first D2 draw in a browser, which must fetch about 17 MB before it
 can draw (spike S0, question 4) [verified], and is far above every draw time measured in S3a
@@ -117,6 +119,22 @@ browser suite). The chosen caps and the times go into `docs/reference/render-cos
 
 **Rationale.** A cap is the only bound on an in-thread engine (R3). The S3a cap for KaTeX was set
 the same way and kept at 20,000 (spec 004 clarification) [verified].
+
+**Amendment, 2026-12-11 (implementation).** A byte cap alone did not bound Graphviz or Mermaid:
+a dense 8 KB DOT graph took 19 s, and a 5 KB flowchart 17 s [verified]. Time grows with the
+graph's edges and layout, not its length. With the user's choice of 2026-12-11 (structural caps
+now, a worker later), each plugin's `parse` also caps the structure:
+
+- Graphviz: at most 150 edges, counted from the text; the layouts dot, neato, twopi, osage and
+  patchwork only (circo and fdp passed 1 s near 150 edges); none of the attributes that set
+  Graphviz's work limits (`nslimit`, `nslimit1`, `mclimit`, `searchsize`, `remincross`,
+  `maxiter`, `epsilon`).
+- Mermaid: Mermaid's own `maxEdges` set to 100 (it checks flowcharts only), and at most 100
+  relation lines in a class or state diagram; `stateDiagram` (v1) dropped from the list.
+
+The byte caps stayed as first chosen: `dot`, `d2` and `mermaid` 20,000, `echarts` 100,000.
+D2's own layout stops near 20 KB (1,024 objects). The times, and what the caps leave open, are in
+`docs/reference/render-cost.md` (S3b) and `docs/tech-debt.md`.
 
 ## R5. Engines and their calls
 
@@ -204,6 +222,11 @@ reading its first keyword against an allow-list of types the corpus proved (fail
   corpus in Node; a vitest test draws the fixture again with the installed engine and compares
   the sealer's report with `dropped.json` (US3 scenario 4).
 - Mermaid: the corpus is drawn and compared in the browser suite, as Mermaid has no Node path.
+- The vitest `same-tree` test runs both hosts in Node, so its "browser host" uses the engines'
+  Node builds. The browser suite closes the gap: it draws the valid Graphviz, D2 and ECharts
+  blocks with the browser builds and compares each sealed picture with the server's (SC-006).
+- Each fixture has a pathological block just under the cap; the browser suite requires it to
+  settle, drawn or fallback, within the host's limit (SC-008).
 - A server-side test draws the hostile blocks through `createServerHost` with a local HTTP
   server that counts hits, and requires 0 (the D2 icon risk of R5).
 - The browser suite (`packages/react/test-browser/`) gains a page with every hostile diagram,

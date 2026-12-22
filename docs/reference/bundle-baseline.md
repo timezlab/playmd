@@ -82,6 +82,48 @@ The bundle test (`packages/react/test/bundle.test.ts`, SC-006) holds: `math-only
 chunk has no module of Shiki, Pyodide, CodeMirror, ECharts or another plugin, and
 `code-only`'s has no language grammar.
 
+## S3b: each sealer loads on first use
+
+Spec 004 (US1, research R1) moved each poster format's parser behind a dynamic `import()` in
+`drawAndSeal`: css-tree and source-map-js load with the first SVG poster, parse5 and entities
+with the first KaTeX poster. Measured on 2026-12-10 with `measure:bundle`, same method and
+versions as above [verified]:
+
+| Entry | Initial | Initial, gzip -9 | With lazy chunks | Same, gzip -9 | Initial against S3a |
+|---|---|---|---|---|---|
+| `markdown-only.js` (`Markdown`) | 327,448 | 86,834 | 802,809 | 202,733 | −474,382 (−59%) |
+| `math-only.js` | 697,892 | 172,126 | 1,173,253 | 288,820 | −474,601 (−40%) |
+| `code-only.js` | 547,422 | 148,234 | 3,627,693 | 537,053 | −474,519 (−46%) |
+| `all.js` | 945,901 | 241,288 | 4,026,172 | 630,576 | −474,640 (−33%) |
+
+The `Markdown`-only page now starts at 327,448 bytes (86,834 gzip): 23,139 bytes (+7.6%) over
+S2's 304,309, against +497,521 in S3a. The total with lazy chunks grew by under 1,000 bytes per
+entry, the cost of the loaders. `bundle.test.ts` holds it: the initial chunks of
+`markdown-only`, `math-only` and `code-only` hold no module of css-tree, source-map-js or
+parse5.
+
+## S3b: one diagram plugin per page
+
+Spec 004 (US6, research R9, FR-024): one entry per diagram plugin, `Markdown` plus that
+plugin. Each engine is a dynamic `import()` in its plugin, so the initial chunk holds the
+plugin's parse and theme code only, and the engine loads with the first block it draws.
+Measured on 2026-12-10, same method and versions as above [verified]:
+
+| Entry | Initial | Initial, gzip -9 | With lazy chunks | Same, gzip -9 | Initial over `markdown-only` |
+|---|---|---|---|---|---|
+| `dot-only.js` (`graphvizPlugin`) | 332,737 | 88,680 | 2,209,043 | 693,151 | +5,289 |
+| `d2-only.js` (`d2Plugin`) | 330,955 | 88,231 | 6,230,501 | 4,222,896 | +3,507 |
+| `echarts-only.js` (`echartsPlugin`) | 331,472 | 88,435 | 2,341,860 | 634,490 | +4,024 |
+| `mermaid-only.js` (`mermaidPlugin`) | 330,910 | 88,247 | 8,023,248 | 1,889,636 | +3,462 |
+
+A page that never shows a diagram pays 3.5 to 5.3 KB for the plugin. The engines are large
+once loaded: Viz and D2 carry their wasm inline as base64, which is why D2 hardly compresses,
+and Mermaid splits into one chunk per diagram type, the types the plugin refuses included. A server
+host draws D2, Graphviz and ECharts before the page is sent, so a reader loads those engines only
+for blocks the server did not draw. `bundle.test.ts` holds the split: no chunk of a
+one-plugin page holds a module of the other three engines, and its own engine is never in the
+initial chunk.
+
 ## Versions
 
 vite 8.4.1, Node 24.23.0 on Windows, pnpm 12.23.0. Package versions are those in
@@ -92,7 +134,7 @@ marked 18.4.0, remend 1.5.1, mdast-util-directive 3.2.1, micromark 4.0.3 and the
 helper packages listed in `packages/core/package.json`. S3a adds css-tree 3.2.1,
 hast-util-from-html 2.1.0, property-information 7.2.0 (core), katex 0.19.1 (plugin-math),
 @shikijs/core, @shikijs/engine-javascript and @shikijs/langs 4.6.1 (plugin-code), and zod 4.6.7
-(plugin-columns).
+(plugin-columns). S3b adds @viz-js/viz 3.31.0, @d2lang/d2 0.3.0, echarts 6.1.0 and mermaid 12.4.1.
 
 ## Reproduce
 

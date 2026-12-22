@@ -4,8 +4,10 @@ Markdown that plays: a plugin-based renderer where a fenced block can be a
 chart, a slider that changes a number, a Python or C cell with real output, or
 a step-by-step player for an algorithm.
 
-> **Status: planning.** Nothing is built yet. This repo holds the plan, the
-> decisions and the agent harness. The first package arrives in slice S1 (see
+> **Status: in progress, nothing published yet.** Built: markdown with
+> react-markdown's props, streaming, and static blocks (math, code, columns,
+> ink, D2, Graphviz, ECharts, Mermaid), drawn on a server or in the browser.
+> Next: parameters and expressions. Sandboxed code and kernels come after (see
 > the [roadmap](docs/product/roadmap.md)).
 
 ## Why
@@ -22,7 +24,7 @@ for interactive and executable blocks, and works for documents and chat alike.
 
 ## What a document looks like
 
-(Proposed syntax: nothing parses it yet. See
+(Proposed: the `params` and `metric` blocks arrive with slice S4. See
 [block-format](docs/reference/block-format.md).)
 
 ````markdown

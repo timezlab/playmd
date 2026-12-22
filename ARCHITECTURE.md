@@ -1,12 +1,14 @@
 # Architecture
 
-**Intended shape, 2026-12-10. Built so far (S1, S2, S3a): `packages/core` runs stages 0 to
+**Intended shape, 2026-12-11. Built so far (S1, S2, S3a, S3b): `packages/core` runs stages 0 to
 6: the fenced-div, span and `==` syntax behind a plugin, the plugin contract, stage 4's
 blocks, a server and a browser host, the sealer with `sanitizeSvg`, and the filter before
 emit. `packages/react` runs stage 7 (`Markdown`, `MarkdownAsync`, `MarkdownHooks`, posters
 through `BlockSlot` and `emitSealed`) and, with `isStreaming`, renders block by block. The
-plugins `math`, `code`, `columns` and `ink` are built. Everything else here is not built
-yet.** Each slice in the
+plugins `math`, `code`, `columns`, `ink`, `d2`, `graphviz`, `echarts` and `mermaid` are
+built. `packages/next` exists with `Markdown`, a Server Component that draws through a server
+host kept per theme, and `apps/docs` renders one page with every block. Everything else here
+is not built yet.** Each slice in the
 [roadmap](docs/product/roadmap.md) makes part of this real; when code and this
 page disagree, the code is right and this page is the bug.
 
