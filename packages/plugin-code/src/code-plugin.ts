@@ -148,7 +148,10 @@ function createDrawer(languages: Readonly<Record<string, LanguageLoader>>) {
 			theme(engineTheme),
 			getHighlighter(),
 		]);
-		return shiki.codeToHast(spec.source, { lang, theme: themeName });
+		// No per-line time limit: Shiki's default (500 ms) cuts a line short on a busy machine, so
+		// the same block would draw differently on the server and in the browser, and the cache
+		// would keep the cut picture. The size cap (maxSourceLength) bounds the work instead.
+		return shiki.codeToHast(spec.source, { lang, theme: themeName, tokenizeTimeLimit: 0 });
 	};
 }
 

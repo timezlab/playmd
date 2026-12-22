@@ -9,7 +9,7 @@ import {
 	toHast,
 } from "@playmd/core";
 import type { Element, Root, RootContent } from "hast";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { codePlugin } from "../src/index.js";
 
 // Shiki through a server host (US1 scenario 2, FR-019, FR-022, research R8 and R11).
@@ -163,5 +163,24 @@ describe("code colours come from the theme (FR-022)", () => {
 		expect(fromRed.has("#aa0000")).toBe(true);
 		expect(fromBlue.has("#0000ff")).toBe(true);
 		expect(fromRed.has("#0000ff")).toBe(false);
+	});
+});
+
+// A slow machine must not change the picture: Shiki cuts a line short after 500 ms by default,
+// which made the server and browser trees differ under load (spec 004, found by same-tree).
+describe("code drawn on a slow machine", () => {
+	it("gives the same tokens when every clock read jumps a second", async () => {
+		const fence = '```python\nprint("hello")\n```\n';
+		const steady = JSON.stringify(await render(fence));
+		let now = Date.now();
+		const clock = vi.spyOn(Date, "now").mockImplementation(() => {
+			now += 1_000;
+			return now;
+		});
+		try {
+			expect(JSON.stringify(await render(fence))).toBe(steady);
+		} finally {
+			clock.mockRestore();
+		}
 	});
 });
