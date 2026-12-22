@@ -14,9 +14,17 @@ export default defineConfig({
 			"@playmd/plugin-code": sourceEntry("./packages/plugin-code/src/index.ts"),
 			"@playmd/plugin-columns": sourceEntry("./packages/plugin-columns/src/index.ts"),
 			"@playmd/plugin-ink": sourceEntry("./packages/plugin-ink/src/index.ts"),
+			"@playmd/plugin-graphviz": sourceEntry("./packages/plugin-graphviz/src/index.ts"),
+			"@playmd/plugin-d2": sourceEntry("./packages/plugin-d2/src/index.ts"),
+			"@playmd/plugin-echarts": sourceEntry("./packages/plugin-echarts/src/index.ts"),
+			"@playmd/plugin-mermaid": sourceEntry("./packages/plugin-mermaid/src/index.ts"),
 		},
 	},
 	test: {
 		include: ["packages/*/{src,test}/**/*.test.{ts,tsx}"],
+		// Several suites (every streaming prefix, the splitter fuzz, the gate probes that run tsc)
+		// take 4 to 6 s alone and more while the bundle tests build in parallel. No test uses the
+		// timeout to measure speed; render cost is measured by scripts/measure-render.mjs.
+		testTimeout: 30_000,
 	},
 });

@@ -7,6 +7,7 @@ import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import gradient from "../../../core/test/fixtures/sanitize-svg/corpus/ec-gradient.svg?raw";
 import { benignChecks, payloads } from "../../../core/test/fixtures/sanitize-svg/payloads.mjs";
+import { runDiagramMode } from "./diagrams.js";
 
 interface Snapshot {
 	readonly css: string;
@@ -50,7 +51,7 @@ function drawSealed(text: string, position: number, into: HTMLElement = stage): 
 	flushSync(() => root.render(emitSealed(result.tree)));
 }
 
-try {
+async function run(): Promise<void> {
 	const mode = params.get("mode");
 	const index = Number(params.get("i") ?? "0");
 	const list = params.get("set") === "benign" ? benignChecks : payloads;
@@ -65,8 +66,16 @@ try {
 		stage.append(first, second);
 		drawSealed(gradient, 1, first);
 		drawSealed(other, 2, second);
+	} else if (mode !== null && mode !== "none") {
+		// Spec 004: the diagram modes draw with the engines, which takes a while.
+		await runDiagramMode(mode, params, stage);
 	}
-} catch (error) {
-	window.__error = String(error);
 }
-window.__ready = true;
+
+run()
+	.catch((error: unknown) => {
+		window.__error = String(error);
+	})
+	.finally(() => {
+		window.__ready = true;
+	});

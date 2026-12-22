@@ -7,6 +7,10 @@
 		"paths": {
 			"@playmd/core": ["../core/src/index.ts"],
 			"@playmd/plugin-code": ["../plugin-code/src/index.ts"],
+			"@playmd/plugin-d2": ["../plugin-d2/src/index.ts"],
+			"@playmd/plugin-echarts": ["../plugin-echarts/src/index.ts"],
+			"@playmd/plugin-graphviz": ["../plugin-graphviz/src/index.ts"],
+			"@playmd/plugin-mermaid": ["../plugin-mermaid/src/index.ts"],
 			"@playmd/plugin-columns": ["../plugin-columns/src/index.ts"],
 			"@playmd/plugin-ink": ["../plugin-ink/src/index.ts"],
 			"@playmd/plugin-math": ["../plugin-math/src/index.ts"],

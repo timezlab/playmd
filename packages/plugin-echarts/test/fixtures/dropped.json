@@ -1,0 +1,74 @@
+{
+	"hostile-1-dark.svg": [
+		"attribute baseProfile on svg",
+		"attribute ecmeta_data_index on path",
+		"attribute ecmeta_series_index on path",
+		"attribute ecmeta_ssr_type on path",
+		"attribute version on svg",
+		"attribute xmlns on svg",
+		"attribute xmlns:xlink on svg"
+	],
+	"hostile-1-light.svg": [
+		"attribute baseProfile on svg",
+		"attribute ecmeta_data_index on path",
+		"attribute ecmeta_series_index on path",
+		"attribute ecmeta_ssr_type on path",
+		"attribute version on svg",
+		"attribute xmlns on svg",
+		"attribute xmlns:xlink on svg"
+	],
+	"valid-1-dark.svg": [
+		"attribute baseProfile on svg",
+		"attribute ecmeta_data_index on path",
+		"attribute ecmeta_series_index on path",
+		"attribute ecmeta_ssr_type on path",
+		"attribute version on svg",
+		"attribute xmlns on svg",
+		"attribute xmlns:xlink on svg"
+	],
+	"valid-1-light.svg": [
+		"attribute baseProfile on svg",
+		"attribute ecmeta_data_index on path",
+		"attribute ecmeta_series_index on path",
+		"attribute ecmeta_ssr_type on path",
+		"attribute version on svg",
+		"attribute xmlns on svg",
+		"attribute xmlns:xlink on svg"
+	],
+	"valid-2-dark.svg": [
+		"attribute baseProfile on svg",
+		"attribute ecmeta_data_index on path",
+		"attribute ecmeta_series_index on path",
+		"attribute ecmeta_ssr_type on path",
+		"attribute version on svg",
+		"attribute xmlns on svg",
+		"attribute xmlns:xlink on svg"
+	],
+	"valid-2-light.svg": [
+		"attribute baseProfile on svg",
+		"attribute ecmeta_data_index on path",
+		"attribute ecmeta_series_index on path",
+		"attribute ecmeta_ssr_type on path",
+		"attribute version on svg",
+		"attribute xmlns on svg",
+		"attribute xmlns:xlink on svg"
+	],
+	"valid-3-dark.svg": [
+		"attribute baseProfile on svg",
+		"attribute ecmeta_data_index on path",
+		"attribute ecmeta_series_index on path",
+		"attribute ecmeta_ssr_type on path",
+		"attribute version on svg",
+		"attribute xmlns on svg",
+		"attribute xmlns:xlink on svg"
+	],
+	"valid-3-light.svg": [
+		"attribute baseProfile on svg",
+		"attribute ecmeta_data_index on path",
+		"attribute ecmeta_series_index on path",
+		"attribute ecmeta_ssr_type on path",
+		"attribute version on svg",
+		"attribute xmlns on svg",
+		"attribute xmlns:xlink on svg"
+	]
+}

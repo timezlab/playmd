@@ -5,7 +5,16 @@ import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { build } from "vite";
 
-export const entryNames = ["math-only", "code-only", "all"];
+export const entryNames = [
+	"markdown-only",
+	"math-only",
+	"code-only",
+	"all",
+	"dot-only",
+	"d2-only",
+	"echarts-only",
+	"mermaid-only",
+];
 
 const packageNames = [
 	"core",
@@ -14,6 +23,10 @@ const packageNames = [
 	"plugin-code",
 	"plugin-columns",
 	"plugin-ink",
+	"plugin-graphviz",
+	"plugin-d2",
+	"plugin-echarts",
+	"plugin-mermaid",
 ];
 
 /** `@playmd/<name>` to each package's `src/index.ts` or `dist/index.js`. */
@@ -62,6 +75,7 @@ export async function bundleEntry(name, alias) {
 	visit(chunks.find((chunk) => chunk.isEntry));
 	const initialChunks = [...initial];
 	return {
+		moduleIds: chunks.flatMap((chunk) => chunk.moduleIds),
 		initialModuleIds: initialChunks.flatMap((chunk) => chunk.moduleIds),
 		initial: sizes(initialChunks.map((chunk) => chunk.code).join("")),
 		total: sizes(chunks.map((chunk) => chunk.code).join("")),

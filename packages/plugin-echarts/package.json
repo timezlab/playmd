@@ -1,0 +1,30 @@
+{
+	"name": "@playmd/plugin-echarts",
+	"version": "0.0.0",
+	"private": true,
+	"description": "Static ECharts charts from a JSON option, drawn as SVG on the server or in the browser and sealed by core. No DOM and no React.",
+	"type": "module",
+	"sideEffects": false,
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		}
+	},
+	"files": [
+		"dist"
+	],
+	"scripts": {
+		"build": "tsc -p tsconfig.json",
+		"generate:corpus": "node scripts/generate-corpus.mjs",
+		"typecheck": "tsc -p tsconfig.test.json"
+	},
+	"dependencies": {
+		"@playmd/core": "workspace:*",
+		"@types/hast": "3.0.5",
+		"echarts": "6.1.0"
+	},
+	"devDependencies": {
+		"hast-util-to-html": "9.0.7"
+	}
+}

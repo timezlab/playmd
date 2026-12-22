@@ -4,3 +4,9 @@ declare module "*.svg?raw" {
 	// biome-ignore lint/style/noDefaultExport: Vite defines `?raw` modules with a default export.
 	export default text;
 }
+
+declare module "*.md?raw" {
+	const text: string;
+	// biome-ignore lint/style/noDefaultExport: Vite defines `?raw` modules with a default export.
+	export default text;
+}

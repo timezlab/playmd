@@ -1,0 +1,29 @@
+{
+	"name": "@playmd/plugin-mermaid",
+	"version": "0.0.0",
+	"private": true,
+	"description": "Mermaid diagrams, drawn in the browser as SVG and sealed by core. No DOM and no React in this package.",
+	"type": "module",
+	"sideEffects": false,
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		}
+	},
+	"files": [
+		"dist"
+	],
+	"scripts": {
+		"build": "tsc -p tsconfig.json",
+		"typecheck": "tsc -p tsconfig.test.json"
+	},
+	"dependencies": {
+		"@playmd/core": "workspace:*",
+		"@types/hast": "3.0.5",
+		"mermaid": "12.4.1"
+	},
+	"devDependencies": {
+		"hast-util-to-html": "9.0.7"
+	}
+}

@@ -5,6 +5,8 @@ export interface BundleSizes {
 }
 
 export interface BundleResult {
+	/** Every module of every chunk, lazy ones included. */
+	readonly moduleIds: readonly string[];
 	readonly initialModuleIds: readonly string[];
 	readonly initial: BundleSizes;
 	readonly total: BundleSizes;

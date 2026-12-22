@@ -1,0 +1,42 @@
+{
+	"hostile-1-dark.svg": [
+		"attribute data-d2-version on svg",
+		"attribute xmlns on svg",
+		"attribute xmlns:xlink on svg",
+		"element image (outside URL)"
+	],
+	"hostile-1-light.svg": [
+		"attribute data-d2-version on svg",
+		"attribute xmlns on svg",
+		"attribute xmlns:xlink on svg",
+		"element image (outside URL)"
+	],
+	"valid-1-dark.svg": [
+		"attribute data-d2-version on svg",
+		"attribute xmlns on svg"
+	],
+	"valid-1-light.svg": [
+		"attribute data-d2-version on svg",
+		"attribute xmlns on svg"
+	],
+	"valid-2-dark.svg": [
+		"attribute data-d2-version on svg",
+		"attribute xmlns on svg",
+		"class name (not an identifier) on g"
+	],
+	"valid-2-light.svg": [
+		"attribute data-d2-version on svg",
+		"attribute xmlns on svg",
+		"class name (not an identifier) on g"
+	],
+	"valid-3-dark.svg": [
+		"attribute data-d2-version on svg",
+		"attribute xmlns on svg",
+		"class name (not an identifier) on g"
+	],
+	"valid-3-light.svg": [
+		"attribute data-d2-version on svg",
+		"attribute xmlns on svg",
+		"class name (not an identifier) on g"
+	]
+}

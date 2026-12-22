@@ -1,0 +1,48 @@
+{
+	"hostile-1-dark.svg": [
+		"attribute href on a (unsafe URL)",
+		"attribute target on a",
+		"attribute xlink:title on a",
+		"attribute xmlns on svg",
+		"attribute xmlns:xlink on svg",
+		"comment"
+	],
+	"hostile-1-light.svg": [
+		"attribute href on a (unsafe URL)",
+		"attribute target on a",
+		"attribute xlink:title on a",
+		"attribute xmlns on svg",
+		"attribute xmlns:xlink on svg",
+		"comment"
+	],
+	"valid-1-dark.svg": [
+		"attribute xmlns on svg",
+		"attribute xmlns:xlink on svg",
+		"comment"
+	],
+	"valid-1-light.svg": [
+		"attribute xmlns on svg",
+		"attribute xmlns:xlink on svg",
+		"comment"
+	],
+	"valid-2-dark.svg": [
+		"attribute xmlns on svg",
+		"attribute xmlns:xlink on svg",
+		"comment"
+	],
+	"valid-2-light.svg": [
+		"attribute xmlns on svg",
+		"attribute xmlns:xlink on svg",
+		"comment"
+	],
+	"valid-3-dark.svg": [
+		"attribute xmlns on svg",
+		"attribute xmlns:xlink on svg",
+		"comment"
+	],
+	"valid-3-light.svg": [
+		"attribute xmlns on svg",
+		"attribute xmlns:xlink on svg",
+		"comment"
+	]
+}

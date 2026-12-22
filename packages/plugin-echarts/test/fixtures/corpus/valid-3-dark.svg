@@ -1,0 +1,25 @@
+<svg width="640" height="400" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" baseProfile="full" viewBox="0 0 640 400">
+<rect width="640" height="400" x="0" y="0" fill="none"></rect>
+<polyline points="358.3 292.4 364 306.2 394 306.2" fill="none" pointer-events="visible" stroke="#79c0ff" class="zr-cls-0"></polyline>
+<polyline points="281.7 107.6 276 93.8 246 93.8" fill="none" pointer-events="visible" stroke="#ffa657" class="zr-cls-0"></polyline>
+<path d="M320 100A100 100 0 1 1 249.3 129.3L320 200Z" fill="#79c0ff" ecmeta_series_index="0" ecmeta_data_index="0" ecmeta_ssr_type="chart" class="zr-cls-1"></path>
+<path d="M249.3 129.3A100 100 0 0 1 320 100L320 200Z" fill="#ffa657" ecmeta_series_index="0" ecmeta_data_index="1" ecmeta_ssr_type="chart" class="zr-cls-2"></path>
+<text dominant-baseline="central" text-anchor="start" style="font-size:12px;font-family:system-ui, sans-serif;" xml:space="preserve" transform="translate(399.0086 306.2461)" fill="#333" stroke="rgb(255,255,255)" stroke-width="2" paint-order="stroke" stroke-miterlimit="2">drawn: 87.5%</text>
+<text dominant-baseline="central" text-anchor="end" style="font-size:12px;font-family:system-ui, sans-serif;" xml:space="preserve" transform="translate(240.9914 93.7539)" fill="#333" stroke="rgb(255,255,255)" stroke-width="2" paint-order="stroke" stroke-miterlimit="2">fallback: 12.5%</text>
+<style ><![CDATA[
+.zr-cls-0:hover {
+cursor:pointer;
+}
+.zr-cls-1:hover {
+cursor:pointer;
+fill:rgba(133,211,255,1);
+}
+.zr-cls-2:hover {
+cursor:pointer;
+fill:rgba(255,182,95,1);
+}
+
+]]>
+
+</style>
+</svg>

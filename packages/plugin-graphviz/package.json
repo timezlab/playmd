@@ -1,0 +1,30 @@
+{
+	"name": "@playmd/plugin-graphviz",
+	"version": "0.0.0",
+	"private": true,
+	"description": "Graphviz (dot) diagrams, drawn by @viz-js/viz as SVG and sealed by core. No DOM and no React.",
+	"type": "module",
+	"sideEffects": false,
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		}
+	},
+	"files": [
+		"dist"
+	],
+	"scripts": {
+		"build": "tsc -p tsconfig.json",
+		"generate:corpus": "node scripts/generate-corpus.mjs",
+		"typecheck": "tsc -p tsconfig.test.json"
+	},
+	"dependencies": {
+		"@playmd/core": "workspace:*",
+		"@types/hast": "3.0.5",
+		"@viz-js/viz": "3.31.0"
+	},
+	"devDependencies": {
+		"hast-util-to-html": "9.0.7"
+	}
+}

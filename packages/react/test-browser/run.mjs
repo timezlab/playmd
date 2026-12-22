@@ -1,4 +1,4 @@
-// `pnpm test:browser` (spec 003 T033, research R10): builds the test page, serves it with a
+// `pnpm test:browser` (spec 003 T033, research R10; spec 004 T042): builds the test page, serves it with a
 // hit counter on 127.0.0.1:18112, and runs the hostile suite in a real Chromium. It fails closed:
 // a run in which the suite could not start is a failure, never a pass.
 import { readFile } from "node:fs/promises";
@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 import { build } from "vite";
 import { benignChecks, payloads } from "../../core/test/fixtures/sanitize-svg/payloads.mjs";
+import { runDiagramSuite } from "./diagrams.spec.mjs";
 import { runHostileSuite } from "./hostile.spec.mjs";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
@@ -26,6 +27,10 @@ await build({
 	resolve: {
 		alias: {
 			"@playmd/core": source("../../core/src/index.ts"),
+			"@playmd/plugin-d2": source("../../plugin-d2/src/index.ts"),
+			"@playmd/plugin-echarts": source("../../plugin-echarts/src/index.ts"),
+			"@playmd/plugin-graphviz": source("../../plugin-graphviz/src/index.ts"),
+			"@playmd/plugin-mermaid": source("../../plugin-mermaid/src/index.ts"),
 			"@playmd/react": source("../src/index.ts"),
 		},
 	},
@@ -88,7 +93,11 @@ try {
 		console.error(noBrowser);
 	} else {
 		console.log(`browser: ${browser.version()}`);
-		const failures = await runHostileSuite({ browser, origin, hits });
+		const timingsOnly = process.env.PLAYMD_MEASURE_MERMAID === "only";
+		const failures = [
+			...(timingsOnly ? [] : await runHostileSuite({ browser, origin, hits })),
+			...(await runDiagramSuite({ browser, origin, hits })),
+		];
 		for (const failure of failures) console.error(`FAIL ${failure}`);
 		failed = failures.length > 0;
 		console.log(failed ? `${failures.length} check(s) failed` : "hostile suite: all checks passed");
