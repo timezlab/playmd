@@ -115,6 +115,18 @@ export type Poster =
 	| { readonly format: "trusted-html"; readonly text: string; readonly engine: string }
 	| { readonly format: "trusted-hast"; readonly tree: Root; readonly engine: string };
 
+/**
+ * What `draw` returns when the document's text is wrong, not the engine (spec 004 research R2,
+ * data-model.md InvalidSource): shown as the same error box as a `parse` failure.
+ */
+export interface InvalidSource {
+	readonly format: "invalid";
+	/** The engine's message; shown as text, never as markup. */
+	readonly reason: string;
+	/** 1-based line of the body, as in `ParseResult`. */
+	readonly line?: number | undefined;
+}
+
 /** What `draw` receives besides the spec. */
 export interface DrawContext {
 	readonly theme: EngineTheme;
@@ -145,7 +157,11 @@ interface BlockKindBase<Spec> {
 
 /** A kind drawn in stage 5 through a host, then sealed (data-model.md BlockKind). */
 export interface DrawnBlockKind<Spec = unknown> extends BlockKindBase<Spec> {
-	draw(spec: Spec, context: DrawContext): Promise<Poster>;
+	/**
+	 * A poster, or `InvalidSource` when the engine finds the text wrong. A throw or a rejection
+	 * means the engine failed: the block shows its fallback.
+	 */
+	draw(spec: Spec, context: DrawContext): Promise<Poster | InvalidSource>;
 	readonly layout?: undefined;
 }
 

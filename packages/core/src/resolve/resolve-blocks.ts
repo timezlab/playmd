@@ -1,10 +1,11 @@
 import type { Element, ElementContent, Parents, Root } from "hast";
 import { elementData } from "../element-data.js";
 import { canonicalJson } from "../hash.js";
-import type { RenderHost } from "../host/create-host.js";
+import { drawsOn, type RenderHost } from "../host/create-host.js";
 import type { KindEntry, ResolvedPlugins } from "../plugins.js";
 import { scopeOf } from "../seal/scope.js";
-import { type SealResult, seal } from "../seal/seal.js";
+import type { SealResult } from "../seal/seal.js";
+import { sealLazily } from "../seal/seal-lazily.js";
 import type { SealedTree } from "../seal/sealed.js";
 import { defaultLightTheme, type EngineTheme, themeId } from "../theme.js";
 import type { BlockInput, BlockKind, CoreOptions } from "../types.js";
@@ -306,6 +307,13 @@ export async function drawBlocks(
 		const block = element.data?.playmdBlock?.block;
 		const entry = block ? byName.get(block.kind) : undefined;
 		if (block?.state !== "ready" || !entry) return element;
+		if (!drawsOn(entry.kind, host.side)) {
+			// The other side draws it (Mermaid draws only in a browser): the block stays ready, so
+			// stage 7 hands it to the browser's block component, and until then the page shows
+			// the kind's fallback (ADR 0008).
+			element.children = [fallbackElement(entry.kind, block.input, block.display === "inline")];
+			return element;
+		}
 		jobs.push(
 			drawOne(element, entry.kind, block, host, theme).catch(() => {
 				// drawOne never rejects; this is a last guard so one block cannot fail the page.
@@ -326,6 +334,12 @@ async function drawOne(
 	theme: EngineTheme,
 ): Promise<void> {
 	const sealed = await drawAndSeal(host, kind, block, theme);
+	if (!sealed.ok && sealed.invalid) {
+		const error = invalidBlock(block, sealed.reason, sealed.invalid.line);
+		element.data = elementData({ ...element.data, playmdBlock: { block: error } });
+		element.children = presentation(kind, error, block.input);
+		return;
+	}
 	if (!sealed.ok) {
 		setFallback(element, kind, block, undefined);
 		return;
@@ -335,7 +349,8 @@ async function drawOne(
 }
 
 /**
- * Stages 5 and 6 for one ready block: draw through the host, then seal with the block's scope.
+ * Stages 5 and 6 for one ready block: draw through the host, then seal with the block's scope,
+ * loading the format's sealer on first use (spec 004 research R1).
  * The one path both `toHast` and the browser's block component use, so both derive the same
  * scope (FR-015). Never rejects.
  */
@@ -346,10 +361,34 @@ export async function drawAndSeal(
 	theme: EngineTheme = host.theme,
 ): Promise<SealResult> {
 	const drawn = await host.draw(kind, block, theme);
-	if (!drawn.ok) return { ok: false, reason: drawn.reason };
-	return seal(drawn.poster, {
+	if (!drawn.ok) return drawn;
+	return sealLazily(drawn.poster, {
 		scope: scopeOf({ source: block.source, themeId: themeId(theme), position: block.position }),
 	});
+}
+
+/** The error block for a ready block whose draw found its text wrong (spec 004 research R2). */
+function invalidBlock(block: ReadyBlock, reason: string, line: number | undefined): ResolvedBlock {
+	return {
+		state: "error",
+		kind: block.kind,
+		source: block.source,
+		display: block.display,
+		line: documentLine(block.input, line),
+		reason,
+	};
+}
+
+/**
+ * What a ready block shows when its draw in the browser found its text wrong: the same error
+ * box as a `parse` failure (spec 004, contracts/public-api.md).
+ */
+export function invalidContent(
+	kind: BlockKind,
+	block: ReadyBlock,
+	invalid: { readonly reason: string; readonly line?: number | undefined },
+): ElementContent[] {
+	return presentation(kind, invalidBlock(block, invalid.reason, invalid.line), block.input);
 }
 
 function setFallback(

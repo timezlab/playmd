@@ -1,11 +1,12 @@
 import type { Element, Root, RootContent } from "hast";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
 	type BlockData,
 	type BlockKind,
 	createBrowserHost,
 	createServerHost,
 	defaultDarkTheme,
+	type InvalidSource,
 	isSealed,
 	type Plugin,
 	type Poster,
@@ -18,7 +19,7 @@ import {
 
 function countingKind(
 	where: Where,
-	draw: (source: string) => Promise<Poster> = async (source) => ({
+	draw: (source: string) => Promise<Poster | InvalidSource> = async (source) => ({
 		format: "trusted-hast",
 		engine: "test",
 		tree: { type: "root", children: [{ type: "text", value: `drawn:${source}` }] },
@@ -72,7 +73,10 @@ describe("hosts", () => {
 	it("shows the fallback for a browser-only kind on the server host, with no draw (FR-009)", async () => {
 		const { calls, plugins } = countingKind("browser");
 		const tree = await toHast({ children: fence("a"), plugins, host: createServerHost() });
-		expect(dataOf(blocks(tree)[0]).block.state).toBe("fallback");
+		// Still ready, with no poster: stage 7 hands it to the browser's block component, which
+		// draws it after hydration (spec 004, Mermaid under @playmd/next).
+		expect(dataOf(blocks(tree)[0]).block.state).toBe("ready");
+		expect(dataOf(blocks(tree)[0]).poster).toBeUndefined();
 		expect(calls.draw).toBe(0);
 		// US3 scenario 2: the source, in the default fallback box.
 		const box = blocks(tree)[0]?.children[0];
@@ -171,5 +175,86 @@ describe("host cache identity", () => {
 		const tree = await toHast({ children: fence("same"), plugins: second.plugins, host });
 		expect(JSON.stringify(tree)).toContain("second");
 		expect(second.calls.draw).toBe(1);
+	});
+});
+
+// Spec 004 (research R2, R3; data-model.md HostOptions.drawTimeoutMs, InvalidSource,
+// PosterResult.invalid).
+describe("host time limit and invalid sources", () => {
+	const ready = async (kind: BlockKind, source = "a") => {
+		const tree = await toHast({
+			children: fence(source),
+			plugins: [{ name: "pic", blockKinds: [kind] }],
+		});
+		const block = dataOf(blocks(tree)[0]).block;
+		if (block.state !== "ready") throw new Error(`not ready: ${block.state}`);
+		return block;
+	};
+
+	it("gives up on a draw that does not settle within drawTimeoutMs, and does not cache it", async () => {
+		const { calls, kind } = countingKind("both", () => new Promise<Poster>(() => {}));
+		const host = createServerHost({ drawTimeoutMs: 50 });
+		const block = await ready(kind);
+		const started = Date.now();
+		const first = await host.draw(kind, block);
+		expect(Date.now() - started).toBeLessThan(2_000);
+		expect(first).toEqual({ ok: false, reason: "took longer than 50 ms" });
+		await host.draw(kind, block);
+		expect(calls.draw).toBe(2);
+	});
+
+	it("shows the fallback for a block whose draw times out", async () => {
+		const { plugins } = countingKind("both", () => new Promise<Poster>(() => {}));
+		const tree = await toHast({
+			children: fence("a"),
+			plugins,
+			host: createServerHost({ drawTimeoutMs: 20 }),
+		});
+		expect(dataOf(blocks(tree)[0]).block.state).toBe("fallback");
+	});
+
+	it("has a default limit of 15,000 ms", async () => {
+		vi.useFakeTimers();
+		try {
+			const { kind } = countingKind("both", () => new Promise<Poster>(() => {}));
+			const host = createServerHost();
+			const block = await ready(kind);
+			const drawing = host.draw(kind, block);
+			let settled = false;
+			void drawing.then(() => {
+				settled = true;
+			});
+			await vi.advanceTimersByTimeAsync(14_999);
+			expect(settled).toBe(false);
+			await vi.advanceTimersByTimeAsync(1);
+			expect(await drawing).toEqual({ ok: false, reason: "took longer than 15000 ms" });
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it("passes an InvalidSource on as invalid, and caches it", async () => {
+		const invalid: InvalidSource = { format: "invalid", reason: "bad edge", line: 2 };
+		const { calls, kind } = countingKind("both", async () => invalid);
+		const host = createServerHost();
+		const block = await ready(kind);
+		expect(await host.draw(kind, block)).toEqual({
+			ok: false,
+			reason: "bad edge",
+			invalid: { line: 2 },
+		});
+		await host.draw(kind, block);
+		expect(calls.draw).toBe(1);
+	});
+
+	it("still does not cache a draw that throws", async () => {
+		const { calls, kind } = countingKind("both", async () => {
+			throw new Error("engine broke");
+		});
+		const host = createServerHost();
+		const block = await ready(kind);
+		await host.draw(kind, block);
+		await host.draw(kind, block);
+		expect(calls.draw).toBe(2);
 	});
 });

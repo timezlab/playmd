@@ -88,6 +88,23 @@ describe("plugin blocks in React", () => {
 		await waitFor(() => expect(view.container.querySelector("pre.playmd-fallback")).not.toBeNull());
 	});
 
+	it("shows the error box when the browser draw finds the source invalid (spec 004 R2)", async () => {
+		const kind: BlockKind<string> = {
+			name: "pic",
+			match: { fence: ["pic"] },
+			parse: (input) => ({ ok: true, spec: input.source }),
+			draw: async () => ({ format: "invalid", reason: "no such node", line: 2 }),
+		};
+		const plugins: Plugin[] = [{ name: "pic", blockKinds: [kind] }];
+		const view = render(<Markdown plugins={plugins}>{`a\n\n${fence("x\ny")}`}</Markdown>);
+		await waitFor(() =>
+			expect(view.container.querySelector(".playmd-error")?.textContent).toContain(
+				"pic line 5: no such node",
+			),
+		);
+		expect(view.container.querySelector("pre.playmd-fallback")).toBeNull();
+	});
+
 	it("refuses a hand-made tree passed to emitSealed", () => {
 		const forged = {
 			type: "root",
@@ -120,5 +137,19 @@ describe("plugin blocks in React", () => {
 		);
 		expect(html).toContain('class="playmd-fallback"');
 		expect(calls.draw).toBe(0);
+	});
+
+	it("draws a browser-only kind in the browser after a server render", async () => {
+		const { calls, plugins } = picPlugin({ where: "browser" });
+		const served = await MarkdownAsync({
+			children: fence("later"),
+			plugins,
+			host: createServerHost(),
+		});
+		const view = render(served);
+		expect(view.container.querySelector("pre.playmd-fallback")?.textContent).toBe("later");
+		await waitFor(() => expect(view.container.querySelector("b.drawn")?.textContent).toBe("later"));
+		expect(view.container.querySelector("pre.playmd-fallback")).toBeNull();
+		expect(calls.draw).toBe(1);
 	});
 });

@@ -262,3 +262,46 @@ describe("attributes a kind does not know (US4 scenario 4)", () => {
 		expect(toHtml(tree)).toBe("<playmd-block>body</playmd-block>");
 	});
 });
+
+// Spec 004 (research R2; data-model.md InvalidSource): an engine that finds the text wrong
+// while drawing gives the same error box as `parse`.
+describe("a draw that finds the source invalid", () => {
+	const dotKind: BlockKind<string> = {
+		name: "dot",
+		match: { fence: ["dot"] },
+		parse: (input) => ({ ok: true, spec: input.source }),
+		draw: async () => ({ format: "invalid", reason: "syntax error <b>near</b> x", line: 2 }),
+	};
+	const plugins: Plugin[] = [{ name: "dot", blockKinds: [dotKind] }];
+	const text = "one\n\ntwo\n\n```dot\na\nb ->\n```\n\nthree\n";
+
+	it("shows an error box with the kind, the document line and the reason", async () => {
+		const tree = await toHast({ children: text, plugins, host: createServerHost() });
+		const [element] = blocks(tree);
+		expect(dataOf(element).block).toMatchObject({
+			state: "error",
+			kind: "dot",
+			line: 7,
+			reason: "syntax error <b>near</b> x",
+		});
+		expect(dataOf(element).poster).toBeUndefined();
+		const html = toHtml(tree);
+		expect(html).toContain("line 7: syntax error &#x3C;b>near&#x3C;/b> x");
+		expect(html).not.toContain("<b>near</b>");
+		expect(html).toContain("<p>one</p>");
+		expect(html).toContain("<p>three</p>");
+	});
+
+	it("uses the block's first line when the engine gives no line", async () => {
+		const noLine: BlockKind<string> = {
+			...dotKind,
+			draw: async () => ({ format: "invalid", reason: "empty graph" }),
+		};
+		const tree = await toHast({
+			children: text,
+			plugins: [{ name: "dot", blockKinds: [noLine] }],
+			host: createServerHost(),
+		});
+		expect(dataOf(blocks(tree)[0]).block).toMatchObject({ state: "error", line: 5 });
+	});
+});

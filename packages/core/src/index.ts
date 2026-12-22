@@ -17,6 +17,7 @@ export {
 	type BlockData,
 	drawAndSeal,
 	fallbackElement,
+	invalidContent,
 	type ReadyBlock,
 	type ResolvedBlock,
 } from "./resolve/resolve-blocks.js";
@@ -53,6 +54,7 @@ export type {
 	CoreOptions,
 	DrawContext,
 	DrawnBlockKind,
+	InvalidSource,
 	LayoutBlockKind,
 	LayoutContext,
 	MarkdownExtension,

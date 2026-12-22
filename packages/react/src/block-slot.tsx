@@ -7,11 +7,12 @@ import {
 	drawAndSeal,
 	type EngineTheme,
 	fallbackElement,
+	invalidContent,
 	type Plugin,
 	type ReadyBlock,
 	type SealedTree,
 } from "@playmd/core";
-import type { Element } from "hast";
+import type { ElementContent } from "hast";
 import { toJsxRuntime } from "hast-util-to-jsx-runtime";
 import {
 	createElement,
@@ -35,7 +36,7 @@ export interface BlockSlotProps {
 	readonly children?: ReactNode;
 }
 
-type Drawn = { readonly tree: SealedTree } | { readonly fallback: Element };
+type Drawn = { readonly tree: SealedTree } | { readonly content: ElementContent[] };
 
 export function BlockSlot(props: BlockSlotProps): ReactElement {
 	const { block, inline } = props;
@@ -58,12 +59,15 @@ export function BlockSlot(props: BlockSlotProps): ReactElement {
 		let cancelled = false;
 		void drawAndSeal(host, kind, block, theme ?? host.theme).then((sealed) => {
 			if (cancelled) return;
-			setDrawn({
-				key,
-				result: sealed.ok
-					? { tree: sealed.tree }
-					: { fallback: fallbackElement(kind, block.input, inline) },
-			});
+			let result: Drawn;
+			if (sealed.ok) result = { tree: sealed.tree };
+			else if (sealed.invalid) {
+				// Spec 004 research R2: the engine found the text wrong, so the error box.
+				result = {
+					content: invalidContent(kind, block, { ...sealed.invalid, reason: sealed.reason }),
+				};
+			} else result = { content: [fallbackElement(kind, block.input, inline)] };
+			setDrawn({ key, result });
 		});
 		return () => {
 			cancelled = true;
@@ -74,7 +78,7 @@ export function BlockSlot(props: BlockSlotProps): ReactElement {
 	let content: ReactNode = props.children;
 	if (result && "tree" in result) content = emitSealed(result.tree) ?? props.children;
 	else if (result) {
-		content = toJsxRuntime({ type: "root", children: [result.fallback] }, { Fragment, jsx, jsxs });
+		content = toJsxRuntime({ type: "root", children: result.content }, { Fragment, jsx, jsxs });
 	}
 	return createElement(
 		inline ? "span" : "div",

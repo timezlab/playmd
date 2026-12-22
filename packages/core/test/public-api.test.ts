@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-// The value exports of @playmd/core (specs 001 to 003, contracts/public-api.md). A new export
+// The value exports of @playmd/core (specs 001 to 004, contracts/public-api.md). A new export
 // is a contract change: add it here and to the contract together.
 
 describe("@playmd/core public api", () => {
@@ -17,6 +17,7 @@ describe("@playmd/core public api", () => {
 			"drawAndSeal",
 			"fallbackElement",
 			"filterTree",
+			"invalidContent",
 			"isSealed",
 			"isSyntaxOn",
 			"normalizeLineEndings",
