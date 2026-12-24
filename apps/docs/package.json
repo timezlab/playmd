@@ -19,6 +19,7 @@
 		"@playmd/plugin-ink": "workspace:*",
 		"@playmd/plugin-math": "workspace:*",
 		"@playmd/plugin-mermaid": "workspace:*",
+		"@playmd/plugin-params": "workspace:*",
 		"@playmd/react": "workspace:*",
 		"katex": "0.19.1",
 		"next": "16.5.1",

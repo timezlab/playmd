@@ -3,13 +3,13 @@
 // - the HTML, with no script run: math, coloured code, columns, ink, one sealed svg per D2,
 //   Graphviz and ECharts block, and Mermaid's source in its box (SC-002);
 // - in Chromium: a Mermaid svg replaces the box, and no console message about hydration (SC-007);
-// - the app's client chunks hold no D2, Viz or ECharts code (SC-005, second half).
+// - no script the page asks for holds D2, Viz or ECharts code (SC-005, second half);
+// - the /params page, in params-page.mjs (spec 005 T052).
 // It fails closed: a run in which a step could not start is a failure, never a pass.
 import { spawn, spawnSync } from "node:child_process";
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
+import { checkParamsBrowser, checkParamsHtml, collectScripts } from "./params-page.mjs";
 
 const app = fileURLToPath(new URL("..", import.meta.url));
 const root = fileURLToPath(new URL("../../..", import.meta.url));
@@ -22,24 +22,16 @@ const noBrowser = "Install Chrome or Edge, or set PLAYMD_BROWSER to a Chromium e
 const shell = process.platform === "win32";
 
 // A literal that only each server engine's code holds, read from the installed packages:
-// D2's error text, a getter of Viz's instance, and the ECharts method the plugin calls.
+// D2's error text, a getter of Viz's instance, and an ECharts method the plugin does not call.
 const serverEngineSignatures = {
 	"@d2lang/d2": "D2 instance has been disposed",
 	"@viz-js/viz": "graphvizVersion",
-	echarts: "renderToSVGString",
+	echarts: "getZr",
 };
 
 function run(command, args, cwd) {
 	const result = spawnSync(command, args, { cwd, stdio: "inherit", shell });
 	if (result.status !== 0) throw new Error(`${command} ${args.join(" ")} failed in ${cwd}`);
-}
-
-/** Every file under `dir`. */
-function filesUnder(dir) {
-	return readdirSync(dir).flatMap((name) => {
-		const path = join(dir, name);
-		return statSync(path).isDirectory() ? filesUnder(path) : [path];
-	});
 }
 
 async function waitForServer() {
@@ -106,6 +98,7 @@ async function checkBrowser(browser) {
 	const messages = [];
 	page.on("console", (message) => messages.push(message.text()));
 	page.on("pageerror", (error) => messages.push(String(error)));
+	const scripts = collectScripts(page);
 	await page.goto(origin);
 	const drawn = await page
 		.waitForSelector('[data-kind="mermaid"] svg', { timeout: mermaidTimeoutMs })
@@ -119,21 +112,22 @@ async function checkBrowser(browser) {
 	const hydration = messages.filter((message) => /hydrat/i.test(message));
 	if (hydration.length > 0)
 		failures.push(`browser: hydration messages ${JSON.stringify(hydration)}`);
+	await page.waitForLoadState("networkidle");
+	failures.push(...checkScripts(await scripts()));
 	await page.close();
 	return failures;
 }
 
-function checkClientChunks() {
-	const chunks = filesUnder(join(app, ".next/static")).filter((path) => path.endsWith(".js"));
-	if (chunks.length === 0) return ["chunks: no client chunk found under .next/static"];
+/** What this page loads: the app as a whole has a chunk with ECharts, for /params. */
+function checkScripts(scripts) {
+	if (scripts.length === 0) return ["scripts: the page asked for none"];
 	const failures = [];
-	for (const path of chunks) {
-		const text = readFileSync(path, "utf8");
+	for (const { url, text } of scripts) {
 		for (const [engine, signature] of Object.entries(serverEngineSignatures)) {
-			if (text.includes(signature)) failures.push(`chunks: ${engine} code in ${path}`);
+			if (text.includes(signature)) failures.push(`scripts: ${engine} code in ${url}`);
 		}
 	}
-	console.log(`client chunks: ${chunks.length} files scanned`);
+	console.log(`scripts of the page: ${scripts.length} scanned`);
 	return failures;
 }
 
@@ -149,11 +143,16 @@ try {
 		shell,
 	});
 	await waitForServer();
-	const html = await (await fetch(origin)).text();
-	failures = [...checkHtml(html), ...checkClientChunks()];
+	const [html, paramsHtml] = await Promise.all(
+		["/", "/params"].map(async (path) => (await fetch(origin + path)).text()),
+	);
+	failures = [...checkHtml(html), ...checkParamsHtml(paramsHtml)];
 	browser = await launch();
 	if (!browser) failures.push(noBrowser);
-	else failures.push(...(await checkBrowser(browser)));
+	else {
+		failures.push(...(await checkBrowser(browser)));
+		failures.push(...(await checkParamsBrowser(browser, origin, serverEngineSignatures.echarts)));
+	}
 } catch (error) {
 	failures.push(String(error));
 } finally {

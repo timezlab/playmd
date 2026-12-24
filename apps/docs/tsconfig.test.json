@@ -14,6 +14,8 @@
 			"@playmd/plugin-ink": ["../../packages/plugin-ink/src/index.ts"],
 			"@playmd/plugin-math": ["../../packages/plugin-math/src/index.ts"],
 			"@playmd/plugin-mermaid": ["../../packages/plugin-mermaid/src/index.ts"],
+			"@playmd/plugin-params": ["../../packages/plugin-params/src/index.ts"],
+			"@playmd/plugin-params/react": ["../../packages/plugin-params/src/react/index.ts"],
 			"@playmd/react": ["../../packages/react/src/index.ts"]
 		}
 	},
