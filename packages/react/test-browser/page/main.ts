@@ -8,6 +8,7 @@ import { createRoot } from "react-dom/client";
 import gradient from "../../../core/test/fixtures/sanitize-svg/corpus/ec-gradient.svg?raw";
 import { benignChecks, payloads } from "../../../core/test/fixtures/sanitize-svg/payloads.mjs";
 import { runDiagramMode } from "./diagrams.js";
+import { runParamsCharts, runParamsCost, runParamsMode, runParamsRedraw } from "./params.js";
 
 interface Snapshot {
 	readonly css: string;
@@ -66,6 +67,14 @@ async function run(): Promise<void> {
 		stage.append(first, second);
 		drawSealed(gradient, 1, first);
 		drawSealed(other, 2, second);
+	} else if (mode === "params") {
+		runParamsMode(params, stage);
+	} else if (mode === "params-cost") {
+		runParamsCost(params, stage);
+	} else if (mode === "params-charts") {
+		await runParamsCharts(params, stage);
+	} else if (mode === "params-redraw") {
+		await runParamsRedraw(params, stage);
 	} else if (mode !== null && mode !== "none") {
 		// Spec 004: the diagram modes draw with the engines, which takes a while.
 		await runDiagramMode(mode, params, stage);

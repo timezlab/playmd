@@ -126,6 +126,7 @@ describe.each([
 	"plugin-d2",
 	"plugin-echarts",
 	"plugin-mermaid",
+	"plugin-params",
 ])("gates for packages/%s", (name) => {
 	const packageDir = join(repoRoot, "packages", name);
 
@@ -167,5 +168,30 @@ describe.each([
 		const result = runNodeScript(tscScript, ["-p", scratchDir]);
 		expect(result.status).not.toBe(0);
 		expect(result.stdout + result.stderr).toContain("document");
+	});
+});
+
+// Plan 005: a plugin's /react entry is the one place in a plugin package where React may be.
+describe("gates for a plugin's /react entry", () => {
+	const paramsDir = join(repoRoot, "packages", "plugin-params");
+	const reactSource = join(paramsDir, "src", "react");
+	const usesReact = 'import { useState } from "react";\nexport const hook = useState;\n';
+
+	it.each(["src", "test"])("accepts react in %s/react", (folder) => {
+		const result = lintProbe(join(paramsDir, folder, "react"), usesReact);
+		expect(result.status, result.stdout + result.stderr).toBe(0);
+	});
+
+	it.each([
+		["next", 'import { headers } from "next/headers";\nexport const read = headers;\n'],
+		[
+			"another plugin",
+			'import { mathPlugin } from "@playmd/plugin-math";\nexport const make = mathPlugin;\n',
+		],
+		["node:fs", 'import { readFileSync } from "node:fs";\nexport const read = readFileSync;\n'],
+	])("rejects %s in src/react", (_name, source) => {
+		const result = lintProbe(reactSource, source);
+		expect(result.status).not.toBe(0);
+		expect(result.stdout + result.stderr).toContain("noRestrictedImports");
 	});
 });

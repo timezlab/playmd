@@ -25,6 +25,9 @@ export default defineConfig({
 			"@playmd/plugin-d2": sourceEntry("./packages/plugin-d2/src/index.ts"),
 			"@playmd/plugin-echarts": sourceEntry("./packages/plugin-echarts/src/index.ts"),
 			"@playmd/plugin-mermaid": sourceEntry("./packages/plugin-mermaid/src/index.ts"),
+			// Before "@playmd/plugin-params": an alias also matches as a path prefix.
+			"@playmd/plugin-params/react": sourceEntry("./packages/plugin-params/src/react/index.ts"),
+			"@playmd/plugin-params": sourceEntry("./packages/plugin-params/src/index.ts"),
 			"@playmd/next": sourceEntry("./packages/next/src/index.ts"),
 			"server-only": serverOnlyEmpty,
 		},

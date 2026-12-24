@@ -144,6 +144,64 @@
 					}
 				}
 			}
+		},
+		{
+			"includes": ["packages/plugin-*/src/react/**"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"paths": {
+									"next": "A plugin's /react entry must not import next: next imports plugins, not the other way (ARCHITECTURE.md)."
+								},
+								"patterns": [
+									{
+										"group": ["next/*"],
+										"message": "A plugin's /react entry must not import next: next imports plugins, not the other way (ARCHITECTURE.md)."
+									},
+									{
+										"group": ["@playmd/plugin-*", "@playmd/plugin-*/**"],
+										"message": "Plugins never import each other (ARCHITECTURE.md). Core's plugin contract joins them."
+									},
+									{
+										"group": ["node:*"],
+										"message": "A plugin's /react entry runs in a browser. A node: import breaks it (ADR 0008)."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": ["packages/plugin-*/test/react/**"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"paths": {
+									"next": "A plugin's /react entry must not import next: next imports plugins, not the other way (ARCHITECTURE.md)."
+								},
+								"patterns": [
+									{
+										"group": ["next/*"],
+										"message": "A plugin's /react entry must not import next: next imports plugins, not the other way (ARCHITECTURE.md)."
+									},
+									{
+										"group": ["@playmd/plugin-*", "@playmd/plugin-*/**"],
+										"message": "Plugins never import each other (ARCHITECTURE.md). Core's plugin contract joins them."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
 		}
 	]
 }

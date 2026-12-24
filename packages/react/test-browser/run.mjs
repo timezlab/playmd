@@ -10,6 +10,7 @@ import { build } from "vite";
 import { benignChecks, payloads } from "../../core/test/fixtures/sanitize-svg/payloads.mjs";
 import { runDiagramSuite } from "./diagrams.spec.mjs";
 import { runHostileSuite } from "./hostile.spec.mjs";
+import { runParamsSuite } from "./params.spec.mjs";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 const outDir = join(here, "dist");
@@ -31,6 +32,9 @@ await build({
 			"@playmd/plugin-echarts": source("../../plugin-echarts/src/index.ts"),
 			"@playmd/plugin-graphviz": source("../../plugin-graphviz/src/index.ts"),
 			"@playmd/plugin-mermaid": source("../../plugin-mermaid/src/index.ts"),
+			// Before "@playmd/plugin-params": Vite also matches an alias as a path prefix.
+			"@playmd/plugin-params/react": source("../../plugin-params/src/react/index.ts"),
+			"@playmd/plugin-params": source("../../plugin-params/src/index.ts"),
 			"@playmd/react": source("../src/index.ts"),
 		},
 	},
@@ -93,14 +97,19 @@ try {
 		console.error(noBrowser);
 	} else {
 		console.log(`browser: ${browser.version()}`);
+		const suites = { hostile: runHostileSuite, params: runParamsSuite, diagrams: runDiagramSuite };
+		// PLAYMD_SUITE=params runs one part, while working on it; `pnpm verify` runs them all.
 		const timingsOnly = process.env.PLAYMD_MEASURE_MERMAID === "only";
-		const failures = [
-			...(timingsOnly ? [] : await runHostileSuite({ browser, origin, hits })),
-			...(await runDiagramSuite({ browser, origin, hits })),
-		];
+		const only = timingsOnly ? "diagrams" : process.env.PLAYMD_SUITE;
+		if (only) console.log(`only the ${only} suite`);
+		const failures = [];
+		for (const name of only ? [only] : Object.keys(suites)) {
+			if (!suites[name]) throw new Error(`no suite "${name}"`);
+			failures.push(...(await suites[name]({ browser, origin, hits })));
+		}
 		for (const failure of failures) console.error(`FAIL ${failure}`);
 		failed = failures.length > 0;
-		console.log(failed ? `${failures.length} check(s) failed` : "hostile suite: all checks passed");
+		console.log(failed ? `${failures.length} check(s) failed` : "browser suite: all checks passed");
 	}
 } finally {
 	await browser?.close();

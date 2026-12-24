@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { bundleEntry, packageAliases } from "../scripts/bundle-entries.mjs";
 
 // SC-006 and FR-025 (research R12): a page loads only the engines its plugins need, and a
@@ -42,6 +42,21 @@ describe("the initial chunk of a page", () => {
 		buildTimeoutMs,
 	);
 
+	// Spec 005 SC-009: 327,448 bytes at the end of S3b, plus 1%.
+	it(
+		"grows by at most 1% over S3b when no block of S4 is used",
+		async () => {
+			// Vitest sets NODE_ENV to "test", with which the dependencies' development code is
+			// bundled; a page, and measure-bundle.mjs, gets the production code.
+			vi.stubEnv("NODE_ENV", "production");
+			const { initial } = await bundleEntry("markdown-only", packageAliases("source")).finally(() =>
+				vi.unstubAllEnvs(),
+			);
+			expect(initial.raw).toBeLessThanOrEqual(330_722);
+		},
+		buildTimeoutMs,
+	);
+
 	it(
 		"holds no language grammar when only code is used",
 		async () => {
@@ -49,6 +64,36 @@ describe("the initial chunk of a page", () => {
 			const ids = initialModuleIds.map((id) => id.replaceAll("\\", "/"));
 			expect(ids.some((id) => id.includes("plugin-code"))).toBe(true);
 			expect(ids.filter((id) => id.includes("@shikijs/langs"))).toEqual([]);
+		},
+		buildTimeoutMs,
+	);
+});
+
+// Spec 005 US5 (FR-031): a page with parameters pays for the chart engine only when a chart is
+// drawn in the browser.
+describe("a page with parameters", () => {
+	const enginePaths = ["node_modules/echarts/", "node_modules/zrender/"];
+	const engineModules = (ids: readonly string[]) =>
+		ids
+			.map((id) => id.replaceAll("\\", "/"))
+			.filter((id) => enginePaths.some((path) => id.includes(path)));
+
+	it(
+		"holds no chart engine in any chunk without the plugin that draws charts",
+		async () => {
+			const { moduleIds } = await bundleEntry("params-only", packageAliases("source"));
+			expect(moduleIds.some((id) => id.includes("plugin-params"))).toBe(true);
+			expect(engineModules(moduleIds)).toEqual([]);
+		},
+		buildTimeoutMs,
+	);
+
+	it(
+		"loads the chart engine only after the first chart",
+		async () => {
+			const result = await bundleEntry("chart-only", packageAliases("source"));
+			expect(engineModules(result.initialModuleIds)).toEqual([]);
+			expect(engineModules(result.moduleIds).length).toBeGreaterThan(0);
 		},
 		buildTimeoutMs,
 	);

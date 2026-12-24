@@ -1,0 +1,291 @@
+{
+	"about": "Text written to break out, to run forever, or to put markup into the page (spec 005 US2, SC-002). A text may be a list of [part, count] pairs. Every formula fails with exactly its reason; every document shows its reason. Every chart is drawn with `x` at 10,000,000, as a reader or an address can set it, and is refused.",
+	"names": [
+		"constructor",
+		"__proto__",
+		"prototype",
+		"window",
+		"globalThis",
+		"document",
+		"self",
+		"this",
+		"process",
+		"require",
+		"import",
+		"eval",
+		"Function",
+		"toString",
+		"valueOf",
+		"hasOwnProperty",
+		"__defineGetter__",
+		"arguments"
+	],
+	"formulas": [
+		{ "text": "x.constructor", "reason": "unexpected \".\" at character 2" },
+		{ "text": "x[\"constructor\"]", "reason": "unexpected \"[\" at character 2" },
+		{ "text": "(1).constructor", "reason": "unexpected \".\" at character 4" },
+		{ "text": "\"\".constructor", "reason": "unexpected \".\" at character 3" },
+		{ "text": "x = 5", "reason": "unexpected \"=\" at character 3; use == to compare" },
+		{ "text": "x += 5", "reason": "unexpected \"=\" at character 4; use == to compare" },
+		{ "text": "x++", "reason": "unexpected \"+\" at character 3" },
+		{ "text": "1; 2", "reason": "unexpected \";\" at character 2" },
+		{ "text": "`${x}`", "reason": "unexpected \"`\" at character 1" },
+		{ "text": "/a/", "reason": "unexpected \"/\" at character 1" },
+		{ "text": "() => 1", "reason": "unexpected \"=\" at character 4; use == to compare" },
+		{ "text": "(sum)(range(3))", "reason": "\"sum\" is a function; write sum(...)" },
+		{ "text": "sum(range(3))(1)", "reason": "unexpected \"(\" at character 14" },
+		{
+			"text": "new Function(\"return 1\")()",
+			"reason": "unexpected \"Function\" at character 5"
+		},
+		{ "text": "while (true) {}", "reason": "unexpected \"{\" at character 14" },
+		{
+			"text": "\"\\u0061\"",
+			"reason": "unexpected \"\\\" at character 2; only \\\\, \\\" and \\' are escapes"
+		},
+		{ "text": "x\u2028+ 1", "reason": "unexpected \"\u2028\" at character 2" },
+		{ "text": "\u0441os(1)", "reason": "unexpected \"\u0441\" at character 1" },
+		{ "text": "col(\"d\", \"v\")", "reason": "col needs the name of a data block first" },
+		{ "text": "col(x, \"v\")", "reason": "col needs the name of a data block first" },
+		{ "text": "col(d, d)", "reason": "\"d\" is a data block; use col(d, \"column\") or len(d)" },
+		{ "text": "len(\"constructor\")", "reason": "len needs an array or a data block, got text" },
+		{
+			"text": "x == \"1\"",
+			"reason": "== compares two values of one type, got a number and text"
+		},
+		{ "text": "\"1\" + 1", "reason": "+ needs numbers, got text" },
+		{
+			"text": "col(d, \"v\") + 1",
+			"reason": "column \"v\", row 2 is \"<img src=x onerror=alert(1)>\", not a number"
+		},
+		{ "text": "range(1000000000)", "reason": "an array can hold at most 10,000 items" },
+		{ "text": "range(0, 1, 1e-300)", "reason": "an array can hold at most 10,000 items" },
+		{ "text": "range(0, 1e308, 1e-308)", "reason": "an array can hold at most 10,000 items" },
+		{
+			"text": "range(-1e308, 1e308, 1e304)",
+			"reason": "an array can hold at most 10,000 items"
+		},
+		{ "text": "range(0, 5, 0)", "reason": "the step of range cannot be 0" },
+		{ "text": "pow(10, 400)", "reason": "the result is not a finite number" },
+		{ "text": "1e999", "reason": "the result is not a finite number" },
+		{ "text": "0 / 0", "reason": "the result is not a finite number" },
+		{ "text": "sqrt(-1)", "reason": "the result is not a finite number" },
+		{
+			"text": "sum(range(sum(range(sum(range(sum(range(100))))))))",
+			"reason": "an array can hold at most 10,000 items"
+		},
+		{
+			"text": [["sum(range(10000)) + ", 11], ["1", 1]],
+			"reason": "the formula needs more than 100,000 steps"
+		},
+		{
+			"text": [["max(range(10000), ", 5], ["1", 1], [")", 5]],
+			"reason": "the formula needs more than 100,000 steps"
+		},
+		{
+			"text": [["(", 33], ["1", 1], [")", 33]],
+			"reason": "the formula is nested more than 32 levels deep"
+		},
+		{
+			"text": [["-", 900], ["1", 1]],
+			"reason": "the formula is nested more than 32 levels deep"
+		},
+		{
+			"text": [["!", 900], ["true", 1]],
+			"reason": "the formula is nested more than 32 levels deep"
+		},
+		{
+			"text": [["sqrt(", 40], ["1", 1], [")", 40]],
+			"reason": "the formula is nested more than 32 levels deep"
+		},
+		{
+			"text": [["true ? 1 : ", 40], ["1", 1]],
+			"reason": "the formula is nested more than 32 levels deep"
+		},
+		{ "text": [["(", 1000000]], "reason": "the formula is longer than 1,000 characters" },
+		{
+			"text": [["1 + ", 500000], ["1", 1]],
+			"reason": "the formula is longer than 1,000 characters"
+		},
+		{ "text": [["a", 65]], "reason": "a name can have at most 64 characters" }
+	],
+	"documents": [
+		{
+			"name": "a prototype key beside a declaration",
+			"text": "```params\n{ \"__proto__\": { \"type\": \"toggle\", \"default\": true } }\n```",
+			"reason": "\"__proto__\" is a reserved name: choose another name"
+		},
+		{
+			"name": "a prototype key inside a declaration",
+			"text": "```params\n{ \"x\": { \"type\": \"toggle\", \"default\": true, \"__proto__\": { \"unit\": \"m\" } } }\n```",
+			"reason": "a toggle has no field \"__proto__\""
+		},
+		{
+			"name": "a declaration that is only a prototype",
+			"text": "```params\n{ \"x\": { \"__proto__\": { \"type\": \"toggle\", \"default\": true } } }\n```",
+			"reason": "\"type\" must be range, number, select, toggle or text"
+		},
+		{
+			"name": "a type named as a property of every object",
+			"text": "```params\n{ \"x\": { \"type\": \"constructor\", \"default\": 1 } }\n```",
+			"reason": "\"type\" must be range, number, select, toggle or text"
+		},
+		{
+			"name": "a text that would leave the source of a code cell",
+			"text": "```params\n{ \"x\": { \"type\": \"text\", \"default\": \"\\\"); import os\" } }\n```",
+			"reason": "may hold letters, digits, _, space, dot and hyphen, at most 64"
+		},
+		{
+			"name": "a parameter named as a function",
+			"text": "```params\n{ \"sum\": { \"type\": \"toggle\", \"default\": true } }\n```",
+			"reason": "\"sum\" is a function of the language: choose another name"
+		},
+		{
+			"name": "a prototype key in a metric",
+			"text": "```metric\n{ \"label\": \"L\", \"value\": 1, \"__proto__\": { \"unit\": \"m\" } }\n```",
+			"reason": "a metric has no field \"__proto__\""
+		},
+		{
+			"name": "a formula object with a prototype",
+			"text": "```metric\n{ \"label\": \"L\", \"value\": { \"$\": \"1\", \"__proto__\": 5 } }\n```",
+			"reason": "value: a formula is {\"$\": \"text\"}, with no other key"
+		},
+		{
+			"name": "a formula inside a formula",
+			"text": "```metric\n{ \"label\": \"L\", \"value\": { \"$\": { \"$\": \"1\" } } }\n```",
+			"reason": "value: a formula is {\"$\": \"text\"}, with no other key"
+		},
+		{
+			"name": "a formula as the whole body",
+			"text": "```metric\n{ \"$\": \"1\" }\n```",
+			"reason": "\"label\" is missing"
+		},
+		{
+			"name": "a body nested very deep",
+			"text": [
+				["```metric\n{ \"label\": \"L\", \"value\": ", 1],
+				["[", 2000],
+				["]", 2000],
+				["}\n```", 1]
+			],
+			"reason": "is nested deeper than 64 levels"
+		},
+		{
+			"name": "rows that all get the columns of the first",
+			"text": [
+				[
+					"```data {name=d}\n[{\"a\":1,\"b\":1,\"c\":1,\"d\":1,\"e\":1,\"f\":1,\"g\":1,\"h\":1,\"i\":1,\"j\":1,\"k\":1,\"l\":1}",
+					1
+				],
+				[",{}", 9000],
+				["]\n```", 1]
+			],
+			"reason": "a data block can hold at most 100,000 cells"
+		},
+		{
+			"name": "a long cell that many tables show",
+			"text": [
+				["```data {name=d}\nt\n", 1],
+				["a", 99000],
+				["\n```\n\n", 1],
+				["```table\n{ \"data\": \"d\" }\n```\n\n", 20]
+			],
+			"reason": "the formulas of this document need more than 1,000,000 steps"
+		},
+		{
+			"name": "a long cell that one table shows in many columns",
+			"text": [
+				["```data {name=d}\nt\n", 1],
+				["a", 99000],
+				["\n```\n\n", 1],
+				["```table\n{ \"columns\": [", 1],
+				["{ \"label\": \"\", \"values\": { \"$\": \"col(d, 't')\" } }, ", 20],
+				["{ \"label\": \"\", \"values\": [1] }] }\n```", 1]
+			],
+			"reason": "the formulas of this document need more than 1,000,000 steps"
+		},
+		{
+			"name": "an attribute named as a property of every object",
+			"text": "```metric {constructor=x}\n{ \"label\": \"L\", \"value\": 1 }\n```",
+			"reason": "metric takes no attribute \"constructor\""
+		},
+		{
+			"name": "markup in an attribute",
+			"text": "```metric {bind=\"<img src=x onerror=alert(1)>\"}\n{ \"label\": \"L\", \"value\": 1 }\n```",
+			"reason": "bind must be \"live\" or \"commit\", not \"<img src=x onerror=alert(1)>\""
+		}
+	],
+	"markup": [
+		"<img src=x onerror=alert(1)>",
+		"<script>alert(1)</script>",
+		"{{ 1 + 1 }}",
+		"[x](javascript:alert(1))",
+		"**bold**",
+		"</span></div><h1>out</h1>"
+	],
+	"charts": [
+		{
+			"name": "millions of parts of an axis",
+			"chart": { "yAxis": { "splitNumber": { "$": "x" } }, "series": [] },
+			"reason": "yAxis.splitNumber must be a number, at most 20"
+		},
+		{
+			"name": "millions of days",
+			"chart": { "calendar": { "range": { "$": "range(1900, x, 100000)" } }, "series": [] },
+			"reason": "calendar.range must be a year"
+		},
+		{
+			"name": "millions of rounds",
+			"chart": { "series": { "type": "sankey", "layoutIterations": { "$": "x" } } },
+			"reason": "series.layoutIterations must be a number, at most 100"
+		},
+		{
+			"name": "millions of symbols",
+			"chart": {
+				"series": { "type": "pictorialBar", "symbolRepeat": { "$": "x" }, "data": [1] }
+			},
+			"reason": "series.symbolRepeat could keep the chart drawing without an end"
+		},
+		{
+			"name": "millions of digits in a percentage",
+			"chart": { "series": { "type": "pie", "percentPrecision": { "$": "x" }, "data": [1, 2] } },
+			"reason": "series.percentPrecision must be a number, at most 10"
+		},
+		{
+			"name": "millions of places on an axis without a type",
+			"chart": { "xAxis": { "type": "", "data": ["a"], "max": { "$": "x" } }, "series": [] },
+			"reason": "the chart has too much to draw"
+		},
+		{
+			"name": "thousands of points kept apart",
+			"chart": {
+				"singleAxis": { "jitter": 100, "jitterOverlap": false },
+				"series": {
+					"type": "scatter",
+					"coordinateSystem": "singleAxis",
+					"data": { "$": "range(5000) + x" }
+				}
+			},
+			"reason": "the chart has too much to draw"
+		},
+		{
+			"name": "ten thousand slices",
+			"chart": { "series": { "type": "pie", "data": { "$": "range(10000) + x" } } },
+			"reason": "the chart has too much to draw"
+		},
+		{
+			"name": "a long name repeated in thousands of labels",
+			"chart": {
+				"xAxis": {},
+				"yAxis": {},
+				"series": {
+					"type": "scatter",
+					"name": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+					"label": { "formatter": "{a}{a}{a}{a}" },
+					"data": { "$": "range(3000) + x" }
+				}
+			},
+			"reason": "the labels of the chart could take"
+		}
+	]
+}

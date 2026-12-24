@@ -14,6 +14,8 @@
 			"@playmd/plugin-columns": ["../plugin-columns/src/index.ts"],
 			"@playmd/plugin-ink": ["../plugin-ink/src/index.ts"],
 			"@playmd/plugin-math": ["../plugin-math/src/index.ts"],
+			"@playmd/plugin-params": ["../plugin-params/src/index.ts"],
+			"@playmd/plugin-params/react": ["../plugin-params/src/react/index.ts"],
 			"@playmd/react": ["./src/index.ts"]
 		}
 	},

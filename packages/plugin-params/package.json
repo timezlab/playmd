@@ -1,0 +1,57 @@
+{
+	"name": "@playmd/plugin-params",
+	"version": "0.0.0",
+	"private": true,
+	"description": "Parameters, formulas and the blocks bound to them. The main entry has no DOM and no React; ./react adds the controls.",
+	"type": "module",
+	"sideEffects": false,
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		},
+		"./react": {
+			"types": "./dist/react/index.d.ts",
+			"default": "./dist/react/index.js"
+		}
+	},
+	"files": [
+		"dist"
+	],
+	"scripts": {
+		"build": "tsc -p tsconfig.json && tsc -p tsconfig.react.json",
+		"typecheck": "tsc -p tsconfig.test.json && tsc -p tsconfig.react.test.json",
+		"measure:limits": "node scripts/measure-limits.mjs"
+	},
+	"peerDependencies": {
+		"react": "^19"
+	},
+	"peerDependenciesMeta": {
+		"react": {
+			"optional": true
+		}
+	},
+	"dependencies": {
+		"@playmd/core": "workspace:*",
+		"@playmd/react": "workspace:*",
+		"@types/hast": "3.0.5",
+		"@types/mdast": "4.0.4",
+		"hast-util-to-jsx-runtime": "2.3.7",
+		"mdast-util-from-markdown": "2.1.0",
+		"micromark-util-character": "2.1.1",
+		"micromark-util-symbol": "2.0.1",
+		"micromark-util-types": "2.0.3",
+		"zod": "4.6.7"
+	},
+	"devDependencies": {
+		"@testing-library/dom": "10.4.2",
+		"@testing-library/react": "16.3.3",
+		"@types/react": "19.3.3",
+		"@types/react-dom": "19.3.0",
+		"hast-util-to-html": "9.0.7",
+		"jsdom": "31.0.1",
+		"react": "19.3.1",
+		"react-dom": "19.3.1",
+		"remark-gfm": "4.0.1"
+	}
+}

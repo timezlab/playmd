@@ -1,0 +1,14 @@
+{
+	"extends": "./tsconfig.react.json",
+	"compilerOptions": {
+		"rootDir": "..",
+		"noEmit": true,
+		"types": ["node"],
+		"paths": {
+			"@playmd/core": ["../core/src/index.ts"],
+			"@playmd/react": ["../react/src/index.ts"]
+		}
+	},
+	"include": ["src/react", "test/react"],
+	"exclude": []
+}

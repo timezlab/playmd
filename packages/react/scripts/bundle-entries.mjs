@@ -5,6 +5,8 @@ import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { build } from "vite";
 
+const packageRoot = fileURLToPath(new URL("..", import.meta.url));
+
 export const entryNames = [
 	"markdown-only",
 	"math-only",
@@ -14,6 +16,8 @@ export const entryNames = [
 	"d2-only",
 	"echarts-only",
 	"mermaid-only",
+	"params-only",
+	"chart-only",
 ];
 
 const packageNames = [
@@ -27,16 +31,22 @@ const packageNames = [
 	"plugin-d2",
 	"plugin-echarts",
 	"plugin-mermaid",
+	"plugin-params",
 ];
 
-/** `@playmd/<name>` to each package's `src/index.ts` or `dist/index.js`. */
+/**
+ * `@playmd/<name>` to each package's `src/index.ts` or `dist/index.js`. The second entry of
+ * plugin-params comes first, because Vite also matches an alias as a path prefix.
+ */
 export function packageAliases(from) {
-	const file = from === "source" ? "src/index.ts" : "dist/index.js";
+	const folder = from === "source" ? "src" : "dist";
+	const extension = from === "source" ? "ts" : "js";
+	const entries = [
+		["@playmd/plugin-params/react", `plugin-params/${folder}/react/index.${extension}`],
+		...packageNames.map((name) => [`@playmd/${name}`, `${name}/${folder}/index.${extension}`]),
+	];
 	return Object.fromEntries(
-		packageNames.map((name) => [
-			`@playmd/${name}`,
-			fileURLToPath(new URL(`../../${name}/${file}`, import.meta.url)),
-		]),
+		entries.map(([name, file]) => [name, fileURLToPath(new URL(`../../${file}`, import.meta.url))]),
 	);
 }
 
@@ -58,7 +68,11 @@ export async function bundleEntry(name, alias) {
 			write: false,
 			minify: true,
 			lib: { entry, formats: ["es"], fileName: name },
-			rolldownOptions: { external: ["react", "react-dom", "react/jsx-runtime"] },
+			rolldownOptions: {
+				// The names in a bundle, and so its size, depend on the folder modules are named from.
+				cwd: packageRoot,
+				external: ["react", "react-dom", "react/jsx-runtime"],
+			},
 		},
 	});
 	const outputs = Array.isArray(result) ? result : [result];

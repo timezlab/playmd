@@ -10,6 +10,7 @@ import { graphvizPlugin } from "@playmd/plugin-graphviz";
 import { inkPlugin } from "@playmd/plugin-ink";
 import { mathPlugin } from "@playmd/plugin-math";
 import { mermaidPlugin } from "@playmd/plugin-mermaid";
+import { paramsPlugin } from "@playmd/plugin-params/react";
 import { render, waitFor } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { describe, expect, it } from "vitest";
@@ -150,5 +151,61 @@ describe("diagram blocks while the text streams", () => {
 		await waitFor(() => expect(calls).toBe(4));
 		await new Promise((done) => setTimeout(done, 50));
 		expect(calls).toBe(4);
+	});
+});
+
+// Spec 005 T059 (rule 3): the blocks that read parameters, with the real plugins together. Their
+// own package tests the fixture; here a chart's draw is counted, and every block kind is present.
+describe("blocks bound to parameters while the text streams", () => {
+	const fence = (info: string, body: unknown) =>
+		`\`\`\`${info}\n${typeof body === "string" ? body : JSON.stringify(body)}\n\`\`\``;
+	const bound = [
+		"Twice {{ n * 2 }}.",
+		fence("metric {compare=baseline}", { label: "N", value: { $: "n" } }),
+		fence("chart", {
+			xAxis: { type: "category", data: [1, 2] },
+			yAxis: { type: "value" },
+			series: [{ type: "bar", data: { $: "range(2) + n" } }],
+		}),
+		fence("data {name=d}", "a,b\n1,2"),
+		fence("table", { data: "d" }),
+		// Last: what stands above it reads it all the same.
+		fence("params", { n: { type: "range", min: 0, max: 9, default: 4 } }),
+	].join("\n\n");
+
+	it("computes and draws nothing while streaming, then every block once", async () => {
+		const drawn: unknown[] = [];
+		const charts: Plugin = {
+			...echartsPlugin(),
+			blockKinds: echartsPlugin().blockKinds.map(
+				(kind): BlockKind => ({
+					...kind,
+					layout: undefined,
+					bound: undefined,
+					draw: async (spec) => {
+						drawn.push(spec);
+						return { format: "svg", text: '<svg xmlns="http://www.w3.org/2000/svg"></svg>' };
+					},
+				}),
+			),
+		};
+		const plugins = [paramsPlugin(), charts];
+		const host = createBrowserHost();
+		const { container, rerender } = render(page("", plugins, true, host));
+		for (let end = 1; end <= bound.length; end++) {
+			rerender(page(bound.slice(0, end), plugins, true, host));
+			expect(container.querySelector(".playmd-error, .playmd-value-error, input")).toBeNull();
+		}
+		await new Promise((done) => setTimeout(done, 50));
+		expect(drawn).toEqual([]);
+		expect(container.querySelector("p")?.textContent).toBe("Twice {{ n * 2 }}.");
+
+		rerender(page(bound, plugins, false, host));
+		await waitFor(() => expect(drawn).toHaveLength(1));
+		expect(drawn).toEqual([expect.objectContaining({ series: [{ type: "bar", data: [4, 5] }] })]);
+		expect(container.querySelector("p")?.textContent).toBe("Twice 8.");
+		expect(container.querySelector(".playmd-metric")?.textContent).toBe("N 4");
+		expect(container.querySelectorAll("tbody td")).toHaveLength(2);
+		expect(container.querySelectorAll("input")).toHaveLength(1);
 	});
 });
