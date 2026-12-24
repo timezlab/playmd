@@ -19,6 +19,8 @@ reader's values in the URL hash. `apps/docs` renders every block** (`docs/produc
 
 | Before you... | Read |
 |---|---|
+| Continue after the move to Ubuntu, or start S5 | `docs/handover-2026-12-24.md` |
+| Set up a machine | `docs/guides/ubuntu-setup.md` |
 | Add a package, or change the dependency direction | `ARCHITECTURE.md` |
 | Change how markdown becomes DOM, or draw a poster | `ARCHITECTURE.md`, then ADRs 0008 and 0009 |
 | Start or scope a slice | `docs/product/roadmap.md`, then `/speckit-specify` (specs live in `specs/`) |

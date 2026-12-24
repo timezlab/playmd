@@ -41,6 +41,11 @@ edit.
 - [0010](decisions/0010-code-fence-info-strings.md): a code fence's info string is
   the language first, then `{key=value flag}` where a bare key is a flag (accepted).
 
+## Guides
+
+- [ubuntu-setup](guides/ubuntu-setup.md): from an empty Ubuntu machine to a green
+  `pnpm verify`, and how to see the docs app from another computer.
+
 ## Reference
 
 - [prior-art](reference/prior-art.md): react-markdown, Streamdown, MDX,
@@ -78,4 +83,6 @@ edit.
 
 ## Other
 
+- [handover, 2026-12-24](handover-2026-12-24.md): where the work stands as it moves to
+  Ubuntu: what is done and checked, what the owner must decide, how S5 starts.
 - [tech-debt](tech-debt.md): known gaps left on purpose.
