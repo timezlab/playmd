@@ -65,6 +65,7 @@ describe("react-markdown (core)", function () {
 			"emitSealed",
 			"remoteImagesUrlTransform",
 			"useIsIncomplete",
+			"usePlaymdHost",
 		]);
 	});
 });

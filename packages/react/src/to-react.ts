@@ -27,9 +27,10 @@
 import type { EngineTheme, Plugin } from "@playmd/core";
 import type { Element, Root } from "hast";
 import { toJsxRuntime } from "hast-util-to-jsx-runtime";
-import type { ComponentType, JSX, ReactElement } from "react";
+import { type ComponentType, createElement, type JSX, type ReactElement } from "react";
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
 import { blockComponent } from "./block-component.js";
+import { islandsOf } from "./islands.js";
 
 /** Extra props a component receives: the hast element it draws. */
 export interface ExtraProps {
@@ -67,7 +68,7 @@ export function toReact(tree: Root, options: Readonly<EmitOptions>): ReactElemen
 		}
 	}
 	const block = blockComponent(options.plugins, options.theme);
-	return toJsxRuntime(tree, {
+	const page = toJsxRuntime(tree, {
 		Fragment,
 		components: { ...components, "playmd-block": block, "playmd-inline": block } as Components,
 		ignoreInvalidStyle: true,
@@ -76,4 +77,7 @@ export function toReact(tree: Root, options: Readonly<EmitOptions>): ReactElemen
 		passKeys: true,
 		passNode: true,
 	});
+	const document = tree.data?.playmdDocument;
+	const islands = document !== undefined && islandsOf(options.plugins);
+	return islands ? createElement(islands.Document, { document }, page) : page;
 }

@@ -14,18 +14,11 @@ import {
 } from "@playmd/core";
 import type { ElementContent } from "hast";
 import { toJsxRuntime } from "hast-util-to-jsx-runtime";
-import {
-	createElement,
-	type ReactElement,
-	type ReactNode,
-	useContext,
-	useEffect,
-	useState,
-} from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
 import { useIsIncomplete } from "./block-context.js";
 import { emitSealed } from "./emit-sealed.js";
-import { defaultBrowserHost, PlaymdHostContext } from "./host-context.js";
+import { usePlaymdHost } from "./host-context.js";
 
 export interface BlockSlotProps {
 	readonly block: ReadyBlock;
@@ -38,12 +31,13 @@ export interface BlockSlotProps {
 
 type Drawn = { readonly tree: SealedTree } | { readonly content: ElementContent[] };
 
-export function BlockSlot(props: BlockSlotProps): ReactElement {
+/** The content of the block's wrapper, which `block-component.ts` makes. */
+export function BlockSlot(props: BlockSlotProps): ReactNode {
 	const { block, inline } = props;
-	const context = useContext(PlaymdHostContext);
+	const context = usePlaymdHost();
 	const plugins = props.plugins ?? context.plugins;
 	const theme = props.theme ?? context.theme;
-	const host = context.host ?? defaultBrowserHost();
+	const host = context.host;
 	const incomplete = useIsIncomplete();
 	const [drawn, setDrawn] = useState<{ readonly key: string; readonly result: Drawn }>();
 	const key = `${block.kind}\0${block.position}\0${block.attributesKey}\0${block.source}`;
@@ -75,16 +69,9 @@ export function BlockSlot(props: BlockSlotProps): ReactElement {
 	}, [key, incomplete, plugins, theme, host, inline]);
 
 	const result = drawn?.key === key ? drawn.result : undefined;
-	let content: ReactNode = props.children;
-	if (result && "tree" in result) content = emitSealed(result.tree) ?? props.children;
-	else if (result) {
-		content = toJsxRuntime({ type: "root", children: result.content }, { Fragment, jsx, jsxs });
-	}
-	return createElement(
-		inline ? "span" : "div",
-		{ className: "playmd-block", "data-kind": block.kind },
-		content,
-	);
+	if (!result) return props.children;
+	if ("tree" in result) return emitSealed(result.tree) ?? props.children;
+	return toJsxRuntime({ type: "root", children: result.content }, { Fragment, jsx, jsxs });
 }
 
 function findKind(plugins: readonly Plugin[] | undefined, name: string): BlockKind | undefined {

@@ -2,12 +2,13 @@
 // poster drawn on the server is emitted right here, so under Server Components it never crosses
 // to the client, where the sealed tree's identity would be lost (research R7).
 
-import type { BlockData, EngineTheme, Plugin } from "@playmd/core";
+import type { BlockData, EngineTheme, Plugin, ResolvedBlock, SealedTree } from "@playmd/core";
 import type { Element } from "hast";
 import * as React from "react";
 import { createElement, type ReactElement, type ReactNode } from "react";
 import { BlockSlot } from "./block-slot.js";
 import { emitSealed } from "./emit-sealed.js";
+import { islandsOf } from "./islands.js";
 
 interface BlockProps {
 	readonly node?: Element | undefined;
@@ -64,25 +65,25 @@ function renderBlock(
 			content,
 		);
 	if (!data) return wrap(props.children);
-	if (data.poster) {
-		const emitted = emitSealed(data.poster);
-		if (emitted) return wrap(emitted);
-		// Not a tree core sealed: show the source, never the picture.
-		return wrap(
-			createElement(inline ? "code" : "pre", { className: "playmd-fallback" }, data.block.source),
-		);
+	const { block, bound, poster } = data;
+	const forClient = { inline, plugins: isServerComponentBuild ? undefined : plugins, theme };
+	let content = poster ? emitPoster(poster, block, inline) : props.children;
+	// A bound block with nothing to draw is done: the binder gave its content.
+	if (block.state === "ready" && !poster && (!bound || bound.drawn)) {
+		content = createElement(BlockSlot, { ...forClient, block }, content);
 	}
-	if (data.block.state === "ready") {
-		return createElement(
-			BlockSlot,
-			{
-				block: data.block,
-				inline,
-				plugins: isServerComponentBuild ? undefined : plugins,
-				theme,
-			},
-			props.children,
-		);
+	const islands = bound && islandsOf(plugins);
+	if (islands) {
+		const own = { ...forClient, ...bound, kind: block.kind, isDrawn: !!poster };
+		content = createElement(islands.Block, own, content);
 	}
-	return wrap(props.children);
+	return wrap(content);
+}
+
+function emitPoster(poster: SealedTree, block: ResolvedBlock, inline: boolean): ReactNode {
+	const emitted = emitSealed(poster);
+	if (emitted) return emitted;
+	// Not a tree core sealed: show the source, never the picture.
+	const source = block.state === "ready" ? block.input.source : block.source;
+	return createElement(inline ? "code" : "pre", { className: "playmd-fallback" }, source);
 }

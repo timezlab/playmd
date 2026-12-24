@@ -3,7 +3,7 @@
 // React's server build has no createContext.
 
 import { createBrowserHost, type EngineTheme, type Plugin, type RenderHost } from "@playmd/core";
-import { createContext, type ReactElement, type ReactNode } from "react";
+import { createContext, type ReactElement, type ReactNode, useContext } from "react";
 
 /** What `PlaymdHostProvider` gives the blocks below it. */
 export interface PlaymdHostValue {
@@ -27,7 +27,13 @@ export function PlaymdHostProvider(
 let defaultHost: RenderHost | undefined;
 
 /** One browser host per module, for blocks with no provider: its cache serves the whole page. */
-export function defaultBrowserHost(): RenderHost {
+function defaultBrowserHost(): RenderHost {
 	defaultHost ??= createBrowserHost();
 	return defaultHost;
+}
+
+/** The host, plugins and theme for the calling block, with the page's default host. */
+export function usePlaymdHost(): PlaymdHostValue & { readonly host: RenderHost } {
+	const context = useContext(PlaymdHostContext);
+	return { ...context, host: context.host ?? defaultBrowserHost() };
 }
