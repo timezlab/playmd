@@ -17,6 +17,7 @@
 	"scripts": {
 		"build": "tsc -p tsconfig.json",
 		"generate:corpus": "node scripts/generate-corpus.mjs",
+		"measure:cost": "node scripts/measure-cost.mjs",
 		"typecheck": "tsc -p tsconfig.test.json"
 	},
 	"dependencies": {

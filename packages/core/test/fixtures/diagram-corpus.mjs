@@ -86,7 +86,9 @@ const pathologicalUnits = {
 const wraps = {
 	dot: (units) => units,
 	d2: (units) => units,
-	echarts: (units) => `{"series":[{"type":"scatter","data":[${units}[0,0]]}]}`,
+	// With axes: without them ECharts throws before it draws a point.
+	echarts: (units) =>
+		`{"xAxis":{},"yAxis":{},"series":[{"type":"scatter","data":[${units}[0,0]]}]}`,
 	mermaid: (units) => `stateDiagram-v2\n${units}`,
 };
 
