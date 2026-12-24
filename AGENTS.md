@@ -126,7 +126,8 @@ probes.
 from timezlab/vibe; `.claude/vibe-source.txt` records the version. Change a
 shared rule, skill, agent or hook in vibe first, then copy it here. Three
 hooks in `hooks/security/` block dangerous shell commands, unvetted installs
-and reads or writes of secret files; `.claude/settings.json` wires them.
+and reads or writes of secret files. Since 2026-12-24 `.claude/settings.json`
+wires only the last one, so nothing but the rules guards the other two.
 
 Spec Kit 1.4.8 is installed: `.specify/` and the `.claude/skills/speckit-*`
 skills come from `specify init --here --integration claude --script sh`, not
