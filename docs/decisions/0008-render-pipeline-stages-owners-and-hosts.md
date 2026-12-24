@@ -171,3 +171,37 @@ research R1 to R3) added four things to stages 5 and 6.
   Server Components page never drew it.
 
 Recorded with spec 004 on 2026-12-10.
+
+## Amendment, 2026-12-22: stage 4b, bound kinds, and what stage 8 is
+
+The decision stands. Building S4 ([spec 005](../../specs/005-params-expressions/spec.md), research
+R5, R6 and R9) added one step between stages 4 and 5, and made stage 8 real for parameters.
+
+- **Stage 4b (bind) sees the whole document.** Stages 0 to 4 treat a block by itself, but a formula
+  needs the parameters and data declared anywhere in the text. After every block is resolved, core
+  calls the one plugin that has a `binder` (`DocumentBinder.bind`), once per tree, with all blocks in
+  document order. The binder is pure and synchronous, so stage 4b runs wherever stages 0 to 4 do. A
+  list with two binders is refused at setup.
+- **Two ways to be bound.** A kind with `bound: true` (`params`, `metric`, `table`, a formula in a
+  sentence) gets its content from the binder as hast and draws nothing. A drawn kind with
+  `bind(body)` (`chart`) gets its body back with every formula replaced by its value, checks it again,
+  and then goes through stages 5 and 6 like any other. So a drawn kind needs no knowledge of formulas,
+  and the plugin that evaluates them needs none of engines.
+- **Rule 7 covers it.** Stage 4b does not run while the text is incomplete: no formula is evaluated
+  then, and one in a sentence shows as its text.
+- **Rule 8 covers it.** A binder that throws makes each bound block an error box. A list with a kind
+  that needs a binder and no binder shows that block's source.
+- **The document's own data travels with the tree.** What the browser needs to evaluate again
+  (parameters, data and formulas, as plain JSON) is on `root.data.playmdDocument`. The browser parses
+  the formulas again and trusts none of it.
+- **Stage 8 (islands) belongs to the plugin; stage 7 only places them.** An `InteractivePlugin` brings
+  two client components: `Document`, around a document that has parameters, and `Block`, around each
+  bound block, with the server's content as its children. `@playmd/react` finds them on the plugin and
+  imports none. The server's HTML is the state at the defaults, so a page is complete before scripts
+  run and hydrates without a difference.
+- **A redraw goes back through stages 5 and 6.** The island asks the page's host for the new picture,
+  under the same cache key as stage 5 would use, and gets a sealed tree. There is no path from an
+  engine to the page that skips the sealer. One draw runs at a time and a newer value replaces the one
+  that waits.
+
+Recorded with spec 005 on 2026-12-22.

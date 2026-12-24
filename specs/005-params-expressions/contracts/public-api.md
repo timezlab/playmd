@@ -17,7 +17,10 @@ interface Plugin {
 
 /** Pure and synchronous. A throw makes every bound block an error box. */
 interface DocumentBinder {
-  /** Every matched block in document order, failed ones too: a wrong `params` still counts. */
+  /**
+   * Every matched block in document order, failed ones too: a wrong `params` still counts.
+   * A block's index in the list is its id for the rest of the pipeline.
+   */
   bind(blocks: readonly ResolvedBlock[]): DocumentBinding;
 }
 
@@ -57,14 +60,21 @@ interface DrawnBlockKind<Spec = unknown> {
 
 - `BlockKind` is `DrawnBlockKind | LayoutBlockKind | BoundBlockKind`; `resolvePlugins` requires
   exactly one of `draw`, `layout` and `bound`. Two binders in one list throw at setup.
+- `ReadyBlock` gains `bindable?: true`: its kind has `bind`, so its `spec` is plain JSON that may hold
+  formulas. The binder gets blocks, not kinds, and learns it from here.
 - `toHast`, `toHastSync` and `resolveTree` run the binder after stage 4, once per tree, and never on
   incomplete text (rule 3). `document` lands on `root.data.playmdDocument`.
-- `BlockData` gains `bound?: true`.
+- `BlockData` gains `bound?: BoundData`: `{ id: number, drawn?: Omit<ReadyBlock, "spec" | "source"> }`,
+  what stage 7 gives an island. `id` is an index, not the text offset: blocks a consumer's plugin made
+  have no offset of their own.
+- A bound block's `source` is its evaluated spec as JSON; every box shows `input.source`, the text as
+  written.
 - A kind with `bind` in a list with no binder shows its source in a box, with the note `needs a plugin
   that evaluates formulas`.
 
-New type exports: `BoundBlockKind`, `BoundBody`, `BoundContent`, `DocumentBinder`,
-`DocumentBinding`. No new value export.
+New type exports: `BoundBlockKind`, `BoundBody`, `BoundContent`, `BoundData`, `DocumentBinder`,
+`DocumentBinding`. One new value export: `canonicalJson(value): string`, the text of a bound block's
+`source`, so an island that redraws a block asks the host's cache under the same key.
 
 ## `@playmd/react`
 
@@ -79,13 +89,18 @@ interface DocumentIslands {
   readonly Block: ComponentType<BoundBlockProps>;
 }
 interface BoundBlockProps {
-  readonly id: number;                   // the block's position in the document
+  readonly id: number;                   // the block's index among the document's blocks
   readonly kind: string;
   readonly inline: boolean;
-  /** Set for a drawn kind: what a redraw needs. `isDrawn`: `children` is a picture already. */
-  readonly drawn?: { readonly block: Omit<ReadyBlock, "spec" | "source">; readonly isDrawn: boolean };
+  /** Set for a drawn kind: what a redraw needs besides the evaluated body. */
+  readonly drawn?: Omit<ReadyBlock, "spec" | "source"> | undefined;
   readonly theme?: EngineTheme | undefined;
   readonly plugins?: readonly Plugin[] | undefined;   // absent under Server Components
+  /**
+   * `children` is the picture for the defaults: a server drew it. When false, the picture draws
+   * itself inside `children`, so an island that comes back to the defaults must wait for it.
+   */
+  readonly isDrawn: boolean;
   readonly children?: ReactNode;
 }
 /** The host, plugins and theme for the calling block, with the page's default host. */
@@ -125,22 +140,28 @@ Class names are part of the contract; no stylesheet ships.
 
 | Block | Elements |
 |---|---|
-| `params` | `div.playmd-params[role=group]` > `div.playmd-param` > `label` (name, unit in brackets, the `input` or `select`) and `span.playmd-param-value[aria-hidden]`. A slider has `aria-valuetext` with the unit |
+| `params` | `div.playmd-params[role=group]` > `div.playmd-param` > `label` (name, unit in brackets, the `input` or `select`) and `span.playmd-param-value[aria-hidden]`. A slider has `aria-valuetext` with the unit. Every control has `form=""`, so none joins a form of the page around the document |
 | `metric` | `div.playmd-metric` > `span.playmd-metric-label`, `strong.playmd-value`, `span.playmd-unit`, and when it differs `del.playmd-baseline`, `span.playmd-difference` |
 | `table` | `table.playmd-table`; a changed cell holds `span.playmd-value` and `del.playmd-baseline` |
 | `binding` | `span.playmd-value` |
 | any failed formula | `span.playmd-value-error[role=note]` holding `error: ` and the reason |
 
+A table that cannot be shown at the defaults is core's error box, with its line. One that fails after a
+change shows `span.playmd-value-error` in its place until a value works again.
+
 ## `@playmd/plugin-echarts`
 
 `echartsPlugin()` returns a second kind, `chart` (fence `chart`, `where: "both"`, with `bind`). Its options
-are the ones it has. `echarts` blocks are unchanged.
+are the ones it has. `echarts` blocks are drawn as before, but one that would keep the engine busy for
+about a second or more is now an error box, as a `chart` is
+([what one chart may cost](../../../docs/reference/block-format.md#what-one-chart-may-cost)).
 
 | Error box when | |
 |---|---|
 | the body is not a JSON object, or holds a key `echarts` refuses | as written, and again after evaluation |
 | a formula fails | `series[0].data: unknown name "rat"` |
 | the evaluated option is over 100,000 characters | names the size and the cap |
+| the evaluated option, with its ghost series, costs more than one chart may | `the chart has too much to draw: it counts 24,120, and at most 20,000 fit`, or the path of the key or list |
 | `compare=baseline` with a series other than `line`, `bar` or `scatter` | names the series |
 
 In a browser, a `chart` whose plugin is not in `plugins` or in `PlaymdHostProvider` keeps the picture for

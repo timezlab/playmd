@@ -124,6 +124,30 @@ for blocks the server did not draw. `bundle.test.ts` holds the split: no chunk o
 one-plugin page holds a module of the other three engines, and its own engine is never in the
 initial chunk.
 
+## S4: parameters, formulas and charts that follow them
+
+Spec 005 (US5, FR-031, SC-009): two entries, and what a page without the slice pays. Measured on
+2026-12-22, same method and versions as above [verified]:
+
+| Entry | Initial | Initial, gzip -9 | With lazy chunks | Same, gzip -9 | Initial over `markdown-only` |
+|---|---|---|---|---|---|
+| `markdown-only.js` | 330,634 | 87,952 | 805,995 | 203,864 | |
+| `params-only.js` (`paramsPlugin`, `ParamsUrlState`) | 416,330 | 112,003 | 891,653 | 227,960 | +85,696 |
+| `chart-only.js` (the same and `echartsPlugin`) | 436,994 | 118,829 | 2,447,344 | 665,011 | +106,360 |
+
+- A page with no parameters grew by 3,186 bytes (0.97%) over S3b's 327,448: the binding stage in core
+  and the lookup of a plugin's islands. The limit is 1%, 330,722 bytes; `bundle.test.ts` holds it.
+- Before minification `params-only` holds 79,589 bytes of `plugin-params` and 41,081 bytes of zod's
+  mini build, which checks the bodies of `params`, `metric` and `table` blocks.
+- A page with `echartsPlugin` alone starts with 351,296 bytes, 19,824 more than after S3b: the `chart` kind,
+  the rules for what one chart may cost, and what core itself grew.
+- ECharts loads only when a chart is drawn in the browser: for a page from a server, after the first
+  change of a value the chart reads. `pnpm test:docs` checks this on a production Next.js build.
+
+The size depends on the folder the bundler names modules from: the same code measured 474 bytes
+smaller from the repo root than from `packages/react`. `bundle-entries.mjs` now fixes that folder, so
+the test and this table measure the same thing.
+
 ## Versions
 
 vite 8.4.1, Node 24.23.0 on Windows, pnpm 12.23.0. Package versions are those in

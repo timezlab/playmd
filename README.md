@@ -6,9 +6,10 @@ a step-by-step player for an algorithm.
 
 > **Status: in progress, nothing published yet.** Built: markdown with
 > react-markdown's props, streaming, and static blocks (math, code, columns,
-> ink, D2, Graphviz, ECharts, Mermaid), drawn on a server or in the browser.
-> Next: parameters and expressions. Sandboxed code and kernels come after (see
-> the [roadmap](docs/product/roadmap.md)).
+> ink, D2, Graphviz, ECharts, Mermaid), drawn on a server or in the browser,
+> and parameters with formulas, metrics, tables and charts that follow them.
+> Next: sandboxed widgets and Python in the browser (see the
+> [roadmap](docs/product/roadmap.md)).
 
 ## Why
 
@@ -24,8 +25,8 @@ for interactive and executable blocks, and works for documents and chat alike.
 
 ## What a document looks like
 
-(Proposed: the `params` and `metric` blocks arrive with slice S4. See
-[block-format](docs/reference/block-format.md).)
+This example works today; `apps/docs` shows it at `/params`. Every block and
+the formula language are in [block-format](docs/reference/block-format.md).
 
 ````markdown
 ```params
@@ -44,8 +45,8 @@ for interactive and executable blocks, and works for documents and chat alike.
 ```
 ````
 
-Drag `speed` and the metric moves, with the default value shown as a ghost
-and the difference beside it. At the defaults it reads 166.7 kJ. No code runs:
+Drag `speed` to 90 and the metric reads 375 kJ, with the default value, 166.7,
+shown as a ghost and the difference, +208.3, beside it. No code runs:
 the expression goes through a small interpreter with a whitelist of functions.
 
 Code is a separate, explicit step. ```` ```python {run=auto} ```` is a request

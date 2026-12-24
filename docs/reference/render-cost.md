@@ -160,9 +160,11 @@ pathological block (20,008 B) showed the fallback after 711 to 1,421 ms [verifie
 | 200 KB | 299 ms | 205 ms |
 
 The cap is 100,000 characters. ECharts runs on the page's own thread; the line series above is
-the cheap case, and a crafted option set may be slower per byte [unverified]. The browser
-suite's pathological block (100,015 B, one byte over the cap) showed the fallback in 164 to
-232 ms [verified].
+the cheap case. Crafted options were far slower, up to never ending, so since S4 a chart also has a
+budget: [what one chart may cost](#what-one-chart-may-cost). In the browser suite the largest scatter series
+`parse` accepts (95,596 B) shows its source after 214 to 252 ms, because its picture is longer than core
+seals [verified]. The 164 to 232 ms this page gave for S3b measured no drawing: that block had no axes,
+so ECharts stopped at once.
 
 ### Mermaid, in the browser
 
@@ -186,14 +188,162 @@ to 2.2 s [verified]. An earlier, denser flowchart took 17 s at 5 KB before these
 
 Graphviz, ECharts and Mermaid run on the page's own thread: the caps above bound the inputs
 that were measured, not every input under them. A source crafted to be slow under the caps may
-still block a page or a server render past the host's limit [unverified]. Running these
+still block a page or a server render past the host's limit; for ECharts one did, until S4 [verified].
+Running these
 engines in a worker, as D2 already does, is the fix; it is recorded in
 [tech-debt](../tech-debt.md).
+
+## S4: parameters and formulas
+
+Measured 2026-12-22 at the end of spec 005's third story. The rule that sets the limits of
+`packages/plugin-params/src/limits.ts` (research R3): the worst document they allow opens in under
+200 ms and answers one change in under 50 ms, as medians on this machine. One second is the hard
+bound (SC-003), which the browser suite checks on every run.
+
+### Evaluation alone
+
+`pnpm --filter @playmd/plugin-params measure:limits` (Node, no page). Each document repeats one
+formula until the document's 1,000,000 steps are spent; the formula reads the slider that
+moves. Median of 5 after a warm-up [verified].
+
+| Formula | Blocks that fit | Open | One change |
+|---|---|---|---|
+| sums of arrays | 12 | 19.8 ms | 18.9 ms |
+| arithmetic on arrays | 11 | 20.5 ms | 21.4 ms |
+| a comparison and `where` | 12 | 12.3 ms | 10.3 ms |
+| `max` of two arrays | 12 | 18.7 ms | 20.8 ms |
+| `round` to 3 digits | 12 | 24.0 ms | 23.7 ms |
+| `round` to 10 digits | 12 | 23.7 ms | 23.3 ms |
+| `pow`, `exp` and `log` | 11 | 25.5 ms | 24.9 ms |
+| no array, shortest (`x`) | 4,975 | 2.0 ms | 2.3 ms |
+| no array, longest (1,000 characters) | 834 | 29.7 ms | 30.1 ms |
+
+Parsing the longest formula takes 103 µs, and the most deeply nested one 13 µs.
+
+### With React and the page's layout
+
+The browser suite (headless Chrome 159). One slider moves 5 times. "Shown" is what fits in the
+budget; every block after it shows an error. Two runs, one after the other [verified].
+
+| Document | Shown | Open | First change | Later changes, median |
+|---|---|---|---|---|
+| 5,000 values in sentences | 4,975 | 93 / 93 ms | 48 / 48 ms | 27 / 27 ms |
+| 1,666 metrics that compare | 832 values | 131 / 150 ms | 35 / 39 ms | 21 / 23 ms |
+| 2 tables of 4,000 cells that compare | 1 table | 48 / 60 ms | 75 / 69 ms | 43 / 47 ms |
+| 3 tables of 4,000 cells | 2 tables | 85 / 85 ms | 61 / 60 ms | 38 / 37 ms |
+| 16 `round` formulas over arrays | 16 | 47 / 49 ms | 47 / 50 ms | 21 / 22 ms |
+| 5,000 long array formulas | 13 | 275 / 291 ms | 51 / 50 ms | 23 / 23 ms |
+
+What the page shows costs more than computing it, so what is shown is paid from the same budget:
+
+- **200 steps** for a value in a sentence and for each part of a metric (`SHOWN_STEPS`). Without
+  it, 10,000 values took 80 ms per change and 20,000 took 205 ms.
+- **110 steps** for a table cell (`CELL_STEPS`), and at most **4,000 cells** in one table
+  (`MAX_TABLE_CELLS`). The starting values, 50 steps and 5,000 cells, let three tables that
+  compare take 166 to 190 ms per change.
+- **Twice as much** in a block with `compare=baseline`, which shows each changed value and its
+  default.
+- **10,000 steps** for a picture (`PICTURE_STEPS`), **50** for each value in its body (`ITEM_STEPS`), and
+  **1** for each character of a text in a table or a picture (`CHARACTER_STEPS`). 96 charts of 5 points
+  fit in a document.
+
+The last row opens in more than 200 ms because the document itself is 480 KB: 4,987 of its formulas
+are not evaluated, but each still becomes an error in the page. The size of a document has no
+limit in playmd: 50,000 values in one paragraph of 400 KB opened in 1.3 s and took about 370 ms
+per change, with all but 4,975 refused [verified]. A consumer that shows text from strangers should cap
+its length.
+
+### Quick moves
+
+The fixture document of spec 005, its metric and its sentence beside a chart of 500 points that is drawn
+again as the slider moves. 50 moves, one after the other, from the move until the new values are painted
+[verified].
+
+| Runs | Painted within 100 ms | Median | Slowest |
+|---|---|---|---|
+| 6 | 50 of 50 in each | 18 to 40 ms | 34 to 81 ms |
+
+The target is 95% within 100 ms (SC-004); the browser suite checks it on every run.
+
+### Redrawing a chart
+
+From the move of the slider until the new picture is laid out: evaluating the option, drawing it with
+its ghost series, sealing it and React's commit. Median of 5 redraws, two runs [verified].
+
+| Points | `line` | `bar` | `scatter` |
+|---|---|---|---|
+| 100 | 13 / 14 ms | 13 / 13 ms | 13 / 12 ms |
+| 1,000 | 64 / 62 ms | 47 / 45 ms | 54 / 48 ms |
+| 3,000 | 159 / 164 ms | 115 / 111 ms | 138 / 132 ms |
+
+At 5,000 points a line with its ghost is longer than the 2,000,000 characters core seals, so the
+block shows its source. A redraw runs on the page's own thread. After each one the page rests as long
+as the redraw took, at most 250 ms, so a slider keeps moving; a chart of thousands of points still reads
+better with `bind=commit`.
+
+As many charts as fit in one document, all on one slider. They draw one after the other, with a rest after
+each, so the page answers in between. "Freeze" is the longest task of the page's thread, 0 when none took
+50 ms [verified].
+
+| Charts | Open: all shown, longest freeze | After a move: all shown, longest freeze |
+|---|---|---|
+| 96 bars of 5 points | 197 ms, 94 ms | 537 ms, 0 ms |
+| 9 pies of 1,800 slices | 628 ms, 380 ms | 988 ms, 149 ms |
+
+### What one chart may cost
+
+The security review of S4 found options of a few characters that kept ECharts busy for minutes or for
+ever, on the server and in the page, in the `echarts` fence since S3b [verified]:
+`{"yAxis":{"splitNumber":10000000}}`, a repeated symbol, a `calendar.range` over thousands of years, a
+regular expression in a dataset's filter, a `squareRatio` that is no number. The plugin now counts the work
+of an option and refuses what cannot be counted
+([the rules](block-format.md#what-one-chart-may-cost), `packages/plugin-echarts/src/cost-limits.ts` and the
+files it imports).
+
+`pnpm --filter @playmd/plugin-echarts measure:cost` finds, for each of 88 kinds of slow option, the
+largest one the plugin accepts, and draws and seals it. The target is under a second; median of 3 after a
+warm-up, Node, 640 by 400 pixels [verified]:
+
+| Slowest accepted | Draw | Seal |
+|---|---|---|
+| 558 medians of a line of 9,000 points | 843 ms | refused, over 2,000,000 characters |
+| 12,670 bars with patterns, shadows and four colour maps | 737 ms | refused, the same |
+| 50 radars of 29 axes with every label | 683 ms | refused, the same |
+| 6 axes of 2,900 ticks | 547 ms | refused, the same |
+| 83 styles for each label of 2,900 ticks | 507 ms | 104 ms |
+| 910 points kept apart on one axis | 484 ms | 25 ms |
+| a force graph of 331 nodes | 429 ms | 7 ms |
+| 3,928 bars with labels | 162 ms | 166 ms |
+| every other case | at most 510 ms | at most 136 ms |
+
+At 4,000 by 4,000 pixels, the largest picture the plugin can be set to, the slowest is the first row,
+953 ms.
+
+The rules came from two searches and two reviews, not from a proof [verified]:
+
+1. **One name at a time.** Each of 608 option names, taken from ECharts' type definitions, was set in every
+   object of 34 charts that cover its series types and components, to 19 values: large, tiny, negative, huge,
+   a text, a list, an object, a boolean. Without the rules this found 28 hangs for the value 10,000,000
+   alone; with them, none is left that JSON can write.
+2. **An independent review** of those rules still found 18 ways past them. Some needed one key: a size
+   written as text (`"1e300"`), `"percentPrecision": 20`, a text where a list belongs, `"data": null`, a key
+   at the root that every component inherits. Others were two things each under its limit: styles × labels,
+   gradients × bars, one wide row, points kept apart, the ticks one axis takes from another, long names
+   without a formatter. Each has a rule and a test. Looking for more of the same kind found formatters with
+   thousands of lines on the labels an axis, a gauge or a radar has by itself.
+3. **The first search again**, now with 1,622 names in 29 of the charts, and as values the longest texts, lists
+   and styles that the new rules accept. No draw hung. 143 of the 145 pairs of a chart and a value ran to the
+   end; the other two, on line charts, were stopped after nine minutes. About 900 draws were slow at first, in workers whose memory was nearly
+   full; drawn again alone, each took under 300 ms.
+
+Random changes to charts prove nothing here: with the rules off, 20,000 of them found none of the known
+hangs. So expect another gap. A worker with a time limit is what would need no list
+([tech-debt](../tech-debt.md)).
 
 ## Versions
 
 Node 24.23.0 on Windows, jsdom 31.0.1, React 19.3.1, remark-gfm 4.0.1, Chrome 158 for the
-browser suite; the engines and the rest as in
+browser suite (159 for S4); the engines and the rest as in
 [bundle-baseline](bundle-baseline.md).
 
 ## Reproduce
@@ -203,6 +353,9 @@ pnpm build
 pnpm --filter @playmd/react measure:render
 pnpm --filter @playmd/react measure:posters
 PLAYMD_MEASURE_MERMAID=only node packages/react/test-browser/run.mjs
+pnpm --filter @playmd/plugin-params measure:limits
+pnpm --filter @playmd/plugin-echarts measure:cost
+PLAYMD_SUITE=params node packages/react/test-browser/run.mjs
 ```
 
 Times vary with the machine and its load; compare runs on one machine.

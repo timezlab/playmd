@@ -16,6 +16,7 @@ pnpm verify          # lint, typecheck, vitest, test:browser, test:docs
 pnpm build
 pnpm --filter @playmd/react measure:bundle
 pnpm --filter @playmd/plugin-params measure:limits
+pnpm --filter @playmd/plugin-echarts measure:cost
 ```
 
 ## Scenarios
@@ -31,7 +32,7 @@ pnpm --filter @playmd/plugin-params measure:limits
 | 7 | Only the sentence re-renders (US1 scenario 3, FR-021) | `packages/plugin-params/test/react/islands.test.tsx` | A render counter: the block that reads the value, and no other. |
 | 8 | Two documents (FR-005) | same file | Each `speed` moves its own document. |
 | 9 | Hostile formulas (US2, SC-002) | `packages/plugin-params/test/adversarial.test.ts` | Every case of `adversarial.json` gives its refusal; `Object.prototype` and `globalThis` are unchanged. |
-| 10 | Hostile document stays usable (SC-003) | `pnpm test:browser` | The worst document the limits allow opens, and answers a change, within 1 second each. |
+| 10 | Hostile document stays usable (SC-003) | `pnpm test:browser` | The worst document the limits allow opens, and answers a change, within 1 second each; as many charts as fit never keep the page busy for longer. |
 | 11 | Values stay text (FR-016) | `packages/plugin-params/test/react/islands.test.tsx` | `<img onerror>`, `**x**` and `{{ y }}` from data show as text. |
 | 12 | Chart, table, data (US3) | `packages/plugin-echarts/test/chart.test.ts`; `packages/plugin-params/test/{table,data}.test.ts` | Bound series and cells; ghosts; the error boxes of the contract. |
 | 13 | Every redraw is sealed (FR-020) | `pnpm test:browser` | A hostile `chart` drawn 20 times: 0 requests, nothing outside the picture changes. |
@@ -43,4 +44,4 @@ pnpm --filter @playmd/plugin-params measure:limits
 | 19 | Streaming (US7, SC-007) | `packages/plugin-params/test/react/streaming.test.tsx` | Character by character: 0 evaluations, 0 draws, 0 error boxes; then the same page as the whole text. |
 | 20 | Keyboard (FR-004, SC-010) | `pnpm test:browser` | Tab and arrow keys do all of scenario 6; the accessibility tree holds name, value and unit of each control. |
 | 21 | No React without the `/react` entry | `packages/core/test/gates.test.ts` | A React import fails lint in `src/`, and passes in `src/react/`. |
-| 22 | No code from text (FR-009) | `packages/core/test/gates.test.ts` | No `eval`, `new Function` or `Function(` in any package's `src/`. |
+| 22 | No code from text (FR-009) | `packages/core/test/no-code-from-text.test.ts` | No `eval`, `new Function` or `Function(` in any package's `src/`. |

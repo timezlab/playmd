@@ -1,13 +1,15 @@
 # Architecture
 
-**Intended shape, 2026-12-11. Built so far (S1, S2, S3a, S3b): `packages/core` runs stages 0 to
+**Intended shape, 2026-12-22. Built so far (S1, S2, S3a, S3b, S4): `packages/core` runs stages 0 to
 6: the fenced-div, span and `==` syntax behind a plugin, the plugin contract, stage 4's
 blocks, a server and a browser host, the sealer with `sanitizeSvg`, and the filter before
 emit. `packages/react` runs stage 7 (`Markdown`, `MarkdownAsync`, `MarkdownHooks`, posters
 through `BlockSlot` and `emitSealed`) and, with `isStreaming`, renders block by block. The
 plugins `math`, `code`, `columns`, `ink`, `d2`, `graphviz`, `echarts` and `mermaid` are
 built. `packages/next` exists with `Markdown`, a Server Component that draws through a server
-host kept per theme, and `apps/docs` renders one page with every block. Everything else here
+host kept per theme. `plugin-params` adds parameters and formulas: stage 4b evaluates them, and
+stage 8 is real for them (`plugin-params/react`), with charts from `plugin-echarts`. `apps/docs`
+renders one page with every static block and one with parameters. Everything else here
 is not built yet.** Each slice in the
 [roadmap](docs/product/roadmap.md) makes part of this real; when code and this
 page disagree, the code is right and this page is the bug.
@@ -52,8 +54,8 @@ React, and give the same result on a server, in a browser and in Electron.
 Stage 5 is the first that depends on where the code runs.
 
 ```
-text ─▶ 0 normalize ─▶ 1 split ─▶ 2 repair ─▶ 3 parse ─▶ 4 resolve ─▶ 5 poster ─▶ 6 seal ─▶ 7 emit ─▶ 8 islands ─▶ 9 execute
-        └──────────────── core, runs anywhere ────────────────┘         host-bound    core      react     browser     iframe, exec
+text ─▶ 0 normalize ─▶ 1 split ─▶ 2 repair ─▶ 3 parse ─▶ 4, 4b resolve, bind ─▶ 5 poster ─▶ 6 seal ─▶ 7 emit ─▶ 8 islands ─▶ 9 execute
+        └───────────────────── core, runs anywhere ──────────────────────┘         host-bound    core      react     browser     iframe, exec
 ```
 
 | # | Stage | Task | Owner | Runs where | If it fails |
@@ -63,10 +65,11 @@ text ─▶ 0 normalize ─▶ 1 split ─▶ 2 repair ─▶ 3 parse ─▶ 4 r
 | 2 | Repair | In the one block that is still open, close dangling emphasis and links (`remend`, `linkMode: "text-only"`, a handler for `==`). Closed blocks are left alone. It does not close a fence. | `core` | anywhere | the text goes on unchanged |
 | 3 | Parse | Block text to mdast: unified, remark-parse, the fenced-div, bracketed-span and `==` extension (on only when a plugin asks), and the consumer's `remarkPlugins`. GFM is not on by default: a consumer adds `remark-gfm`, as with react-markdown. A `tooDeep` div is parsed with the syntax off, so its `:::` lines show as text. | `core` | anywhere | a malformed construct stays literal text |
 | 4 | Resolve | mdast to hast. A kind matches a fence language, a `:::` container or an mdast node. Its `parse` checks the body and returns a typed spec, or an error node with the line and the reason (a plugin may use a zod schema; core does not depend on zod). A drawn kind becomes a `playmd-block` or `playmd-inline` element that the filter props cannot remove; a layout kind (columns, ink) rewrites its element with the theme. A block that is not closed, or any block while the text streams, becomes a `pending` node: nothing draws or runs from it. Ink keeps only palette classes. | `core` and each plugin's `parse` | anywhere | an error node |
+| 4b | Bind | Give the whole document to the one plugin that has a `binder`. It evaluates every formula with the parameters at their defaults: a `bound` kind gets its content, a drawn kind with `bind` gets its body with values in it. What the browser needs to evaluate again goes beside the tree as plain JSON. It never runs on incomplete text. | `core` calls it; `plugin-params` evaluates | anywhere | an error node, or a formula's reason in its place |
 | 5 | Poster | Draw a static picture of a kind: chart, diagram, math, highlighted code. The plugin says where it can draw and what to show where it cannot. The result is cached, before sealing, by kind, a hash of the source, language, display and attributes, and the theme id. | each plugin's `draw`, called through a `RenderHost`; the interface and both hosts are in `core` | a server host, a browser host (a worker for D2) or Electron's renderer, as the plugin allows | the plugin's `fallback` |
 | 6 | Seal | Turn each engine string into hast. For SVG: allowlist the elements, attributes, URLs and CSS, and scope ids, selectors, keyframes and font names ([ADR 0009](docs/decisions/0009-inline-svg-after-a-sanitizer-that-also-scopes-it.md)). A trusted engine's HTML or hast (KaTeX, Shiki) is parsed and checked for scripts, event attributes and unsafe URLs. The scope is a hash of the source, the theme id and the block's position in the whole text, so a block gets the same scope streamed or not, on a server or in a browser. The result is a sealed tree. | `core`: `seal`, `sanitizeSvg` | anywhere | the plugin's `fallback` |
 | 7 | Emit | hast to React elements, one component per block kind. A server renders them to HTML; a browser renders or hydrates them. It accepts only sealed trees (`emitSealed`, checked by a type test). A block not drawn on the server is drawn in the browser after hydration, by `BlockSlot`. | `react`; `next` wires the server host | server (RSC, SSR) and browser | an error boundary per block |
-| 8 | Islands | Hydrate only the blocks that need it: parameters, widgets, code cells. Parameter values live in memory and in the URL hash, and bound blocks re-evaluate their expressions ([ADR 0003](docs/decisions/0003-params-and-expressions-not-code.md)). | `react` and the plugins' browser entries | browser | the poster stays on the page |
+| 8 | Islands | Hydrate only the blocks that need it: parameters now, widgets and code cells later. A plugin brings its own client components (`InteractivePlugin.islands`), and `react` places them around the document and each bound block. Parameter values live in memory and, where the consumer turns it on, in the URL hash; bound blocks evaluate their formulas again ([ADR 0003](docs/decisions/0003-params-and-expressions-not-code.md)), and a chart is drawn and sealed again through stages 5 and 6. | `react` and the plugins' `/react` entries | browser | the content at the defaults, or the last picture, stays on the page |
 | 9 | Execute | `decideRun`, then a `Kernel`; the messages that come back are drawn as outputs. A widget and Pyodide run in a sandboxed iframe; a server kernel runs in the exec service ([ADR 0004](docs/decisions/0004-sandboxed-code-and-host-trust-policy.md), [ADR 0005](docs/decisions/0005-jupyter-messages-and-exec-service.md)). | `kernel`, `sandbox`, `services/exec` | browser to iframe, or browser to exec service | an error message as output |
 
 Stages 1 and 2 run only while `isStreaming` is set; without it the whole text is parsed

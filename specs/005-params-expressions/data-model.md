@@ -64,7 +64,8 @@ and its value is text; anything else is an error naming the path.
 ### Size limits
 
 Characters of the body (`limits.maxSourceLength`): `params` 20,000; `metric` 5,000; `data`, `table` and
-`chart` 100,000. A table shows at most `MAX_TABLE_CELLS` (starting value 5,000) cells.
+`chart` 100,000. A table shows at most `MAX_TABLE_CELLS` (4,000) cells, and a data block holds at most
+`MAX_DATA_CELLS` (100,000). What a chart may hold is `plugin-echarts`' to say (research R9).
 
 ## Evaluation (`plugin-params`)
 
@@ -85,7 +86,10 @@ column name and row numbers, kept by `where`, for error texts.
 ### Budget
 
 Steps left in this pass over the document (`MAX_DOCUMENT_STEPS`) and in this evaluation
-(`MAX_EVAL_STEPS`). Passed down, never global.
+(`MAX_EVAL_STEPS`). Passed down, never global. What the page shows is paid from the document's steps
+too: `SHOWN_STEPS` per value in a sentence or part of a metric, `CELL_STEPS` per table cell,
+`PICTURE_STEPS` per picture and `ITEM_STEPS` per single value in its body, `CHARACTER_STEPS` per character
+of a text in a table or a picture; twice as much in a block that compares (research R3).
 
 ### BoundDocument
 
@@ -96,10 +100,15 @@ the parsed blocks, and again in the browser from the JSON of `DocumentBinding.do
 |---|---|---|
 | `parameters` | `Parameter[]` | in document order |
 | `data` | `DataSet[]` | |
-| `blocks` | `{ id, kind, spec, live, compare }[]` | `id` is the block's position; `live` is false for `bind=commit` |
+| `blocks` | `{ id, kind, spec, live, compare }[]` | `id` is the block's index among the document's blocks; `live` is false for `bind=commit` |
 
-`evaluate(ids, values, budget)` gives a `BlockResult` per block: content (hast), a `BoundBody`, or an
-error. The same code runs on a server and in a browser.
+| Method | Gives |
+|---|---|
+| `open()` | the pass at the defaults, made once |
+| `next(previous, live, committed)` | the pass for new values. A block whose values did not change keeps the entry it had, and still pays its steps |
+| `contentOf(id, pass)` | the `BlockResult` of one block: content (hast), a `BoundBody`, or an error |
+
+The same code runs on a server and in a browser.
 
 **Its JSON** holds exactly these fields. It is data the document's author wrote, so nothing in it is
 trusted: the browser parses the formulas again.
@@ -130,17 +139,26 @@ Baseline results are computed once and kept.
 
 `<prefix>.<name>=<value>`: the name and value percent-encoded, booleans as `true` and `false`. Read by
 declared name only; the value is turned into the parameter's type and passes `checkValue`, or the
-segment is dropped. Written only for values that differ from the default.
+segment is dropped. When a name stands more than once, the last one counts, right or wrong. Written only
+for values that differ from the default.
 
 ### LatestDraw
 
-At most one draw running and one request waiting; a newer request replaces the waiting one.
+One per chart. At most one draw running and one request waiting; a newer request replaces the waiting one. The page
+rests after every draw, also when nothing waited, so a slider that moves again at once is free too.
 
 ```text
-idle ── request ──> drawing ── done, none waiting ──> show ──> idle
-                    drawing ── request ──> drawing + waiting
-                    drawing + waiting ── done ──> drop the result ── wait min(d, 250) ms ──> drawing
+idle ── request ──> drawing ── done, none newer ──> show the result ──> resting
+                    drawing ── request ──> drawing + waiting ── done ──> drop the result ──> resting
+resting ── request ──> resting + waiting
+resting ── min(d, 250) ms pass ──> drawing when a request waits, or else idle
 ```
+
+### DrawTurns
+
+One per page, shared by every `LatestDraw`: one picture draws at a time, in the order they asked, and the
+next one starts after the rest of the one before. A request that was replaced while it waited draws the
+newer value on its turn.
 
 ## Changed entities (core)
 
@@ -155,8 +173,8 @@ Runs once per tree, after every block is resolved, and only when the text is com
 
 | `BoundContent` | The element becomes |
 |---|---|
-| `content` | the same `playmd-block` or `playmd-inline`, holding `children`, `bound: true` |
-| `body` | `kind.bind(body)`: a ready block with the new spec, whose `source` is the spec as canonical JSON, `bound: true`; stage 5 draws it. A refusal is an error box |
+| `content` | the same `playmd-block` or `playmd-inline`, holding `children`, with `bound: { id }` |
+| `body` | `kind.bind(body)`: a ready block with the new spec, whose `source` is the spec as canonical JSON, with `bound: { id, drawn }`; stage 5 draws it. A refusal is an error box |
 | `error` | the error box, with the document line |
 | `literal` | its source as text |
 | none (a kind that is not bound) | unchanged |

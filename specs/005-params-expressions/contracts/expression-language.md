@@ -56,7 +56,7 @@ element; two arrays must have equal lengths.
 | Function | Gives |
 |---|---|
 | `abs(x)` `floor(x)` `ceil(x)` `sqrt(x)` `log(x)` `exp(x)` | the number function, element by element; `log` is the natural logarithm |
-| `round(x)` `round(x, digits)` | halves away from zero; `digits` is a whole number, 0 to 10; element by element |
+| `round(x)` `round(x, digits)` | halves away from zero; `digits` is a whole number, 0 to 10; element by element. A result that would need more than 15 significant digits is `x` itself |
 | `pow(x, y)` | `x` to the power `y`, element by element |
 | `min(a)` `max(a)` | the smallest or largest item of a non-empty array |
 | `min(x, y, ...)` `max(x, y, ...)` | the smallest or largest argument, element by element |
@@ -70,7 +70,8 @@ element; two arrays must have equal lengths.
 ## Limits
 
 `MAX_FORMULA_LENGTH`, `MAX_FORMULA_DEPTH`, `MAX_EVAL_STEPS`, `MAX_ARRAY_LENGTH`, `MAX_DOCUMENT_STEPS`:
-research R3. Passing one is an error value like any other.
+research R3, with what a shown value, a picture and a long text cost. Passing one is an error value like
+any other.
 
 ## Errors
 
@@ -89,12 +90,15 @@ Reasons are written for the author of the document, often an agent, and name the
 | `sum(col(sales, "revenue"))` with a bad cell | `column "revenue", row 3 is "n/a", not a number` |
 | `range(1000000000)` | `an array can hold at most 10,000 items` |
 | a formula over the step limit | `the formula needs more than 100,000 steps` |
+| a chart the document's steps no longer pay for | `the pictures and formulas of this document need more than 1,000,000 steps; this one no longer fits` |
 
 ## Showing a number
 
 1. `-0` is `0`.
-2. If the formula ends in `round`, `floor` or `ceil`, or in a `? :` whose two sides do: all its digits.
+2. If the formula ends in `round`, `floor` or `ceil`, or in a `? :` whose two sides do: all its digits. So
+   is a number the author wrote as it is: in a body, or in a data block shown whole by a table.
 3. Otherwise four significant digits, or as many as the whole part has: 166.666… is `166.7`,
    1234567.8 is `1,234,568`.
 4. A comma every three digits when the whole part has five or more: `2024`, `12,500`.
-5. A difference carries its sign: `+208.3`, `-12`.
+5. A difference follows rule 3 and carries its sign: `+208.3`, `-12`.
+6. From 1e21 on, and below 1e-6, the number has an exponent: `1.235e25`, `1e-9`.

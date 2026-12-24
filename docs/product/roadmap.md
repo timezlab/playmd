@@ -1,8 +1,9 @@
 # Roadmap
 
-**Status:** in progress. **Last updated:** 2026-12-11. S0 is answered in part; S1 is built and waits for CI on a push; S2 is built
+**Status:** in progress. **Last updated:** 2026-12-22. S0 is answered in part; S1 is built and waits for CI on a push; S2 is built
 ([spec 002](../../specs/002-streaming/spec.md)); S3a is built ([spec 003](../../specs/003-visual-plugins/spec.md)); S3b is built
-([spec 004](../../specs/004-diagram-plugins/spec.md)), S4 is next.
+([spec 004](../../specs/004-diagram-plugins/spec.md)); S4 is built
+([spec 005](../../specs/005-params-expressions/spec.md)), S5 is next.
 
 Eleven slices. A slice is done when its "Done when" lines are observable, not
 when the code is written. Slices run in order except where the dependency
@@ -207,6 +208,23 @@ for slow redraws, state in memory and the URL hash.
   array stops at the array cap.
 - First task of the slice, before writing the interpreter: a one-page
   comparison with an existing expression language ([ADR 0003](../decisions/0003-params-and-expressions-not-code.md)).
+
+**Built (2026-12-22).** Each line above has its test.
+
+- The README's example: `packages/plugin-params/test/react/kinetic-energy.test.tsx` reads 375 kJ, the
+  ghost 166.7 and +208.3 at 90 km/h; `pnpm test:docs` does the same with the arrow keys on a
+  production Next.js build, reloads from the address, and finds the values restored with no hydration
+  message. With scripts off, the page already holds every control, value, table and curve at the
+  defaults.
+- The adversarial suite: `packages/plugin-params/test/adversarial.test.ts` with
+  `test/fixtures/adversarial.json`; the hostile chart redraws and the worst documents the limits allow
+  are in `pnpm test:browser`.
+- The comparison found no language that fits, so the interpreter is our own (ADR 0003's amendment of
+  2026-12-22).
+
+Limits and times: [render-cost](../reference/render-cost.md#s4-parameters-and-formulas); size:
+[bundle-baseline](../reference/bundle-baseline.md). The syntax as built:
+[block-format](../reference/block-format.md#parameters).
 
 ## S5: sandbox, widgets, Pyodide, policy
 

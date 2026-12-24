@@ -46,8 +46,8 @@ edit.
 - [prior-art](reference/prior-art.md): react-markdown, Streamdown, MDX,
   remark-directive, Thebe, Quarto, A2UI and others: what playmd takes and
   leaves, with evidence labels.
-- [block-format](reference/block-format.md): proposed syntax for every block
-  and the expression language.
+- [block-format](reference/block-format.md): the syntax of every block, built and
+  proposed, and the expression language.
 - [execution-model](reference/execution-model.md): backends, the `Kernel`
   interface, message and MIME allowlist, the widget bridge, the frame
   protocol, the exec service.
@@ -56,10 +56,11 @@ edit.
 - [react-markdown-parity](reference/react-markdown-parity.md): every place
   `@playmd/react` differs from react-markdown 10.1.0, and how the 87 ported
   cases fare.
-- [bundle-baseline](reference/bundle-baseline.md): the size of core + react at
-  the end of S1 and of S2, and the command that measures it.
-- [render-cost](reference/render-cost.md): the time of one streamed update, with
-  and without `isStreaming`, and the command that measures it.
+- [bundle-baseline](reference/bundle-baseline.md): the size of core + react and of
+  each plugin at the end of every slice, and the command that measures it.
+- [render-cost](reference/render-cost.md): the time of a streamed update, of a
+  picture and of a parameter's change, the limits set from them, and the commands
+  that measure them.
 
 ## Specs
 
@@ -68,6 +69,12 @@ edit.
   tasks).
 - [002-streaming](../specs/002-streaming/spec.md): S2's streaming render, block
   split and repair, and ADR 0007's syntax behind a plugin.
+- [003-visual-plugins](../specs/003-visual-plugins/spec.md): S3a's plugin contract,
+  hosts, sealing, and the math, code, columns and ink plugins.
+- [004-diagram-plugins](../specs/004-diagram-plugins/spec.md): S3b's D2, Graphviz,
+  ECharts and Mermaid plugins, `@playmd/next` and the docs app.
+- [005-params-expressions](../specs/005-params-expressions/spec.md): S4's parameters,
+  expression language, bound blocks and URL state.
 
 ## Other
 

@@ -77,6 +77,24 @@ border.
 A table cell that is shown costs `CELL_STEPS` (starting value 50) of the document's steps, because
 drawing a cell in the page costs far more than computing it.
 
+**Measured on 2026-12-22** ([render-cost](../../docs/reference/render-cost.md), "S4"). The five values
+above stay. Three changes, because what the page shows costs more than the formulas:
+
+- `SHOWN_STEPS` (200) is new: a value in a sentence, and each part of a metric, costs that many steps.
+- `CELL_STEPS` is 110, and `MAX_TABLE_CELLS` 4,000 (it started at 5,000).
+- A block with `compare=baseline` pays twice, because it shows each value and its default.
+
+**After the security review** (T064), four more, for what the first version did not charge:
+
+- `PICTURE_STEPS` (10,000) for each picture and `ITEM_STEPS` (50) for each single value in its body,
+  written by hand or not: 1,500 small charts opened for free.
+- `CHARACTER_STEPS` (1) for each character of a text in a table or a picture: a formula can repeat one
+  long cell without making it.
+- `MAX_DATA_CELLS` (100,000) for one `data` block: in JSON each row may name columns of its own, so
+  100 KB of text could make tens of millions of empty cells.
+
+How long one picture may take is bounded by the plugin that draws it (R9).
+
 **Decision on values.** They are starting values, not results. A task measures the worst document
 the limits allow, and sets each to the largest round number with which opening stays under 200 ms
 and one change under 50 ms (median, development machine). SC-003's 1 second is the hard bound.
@@ -185,10 +203,15 @@ on a page gets its own prefix.
 - **Form**: `#kinetic-energy&p.speed=90`. Segments are split at `&`; those that start with the prefix
   and a dot are ours, every other one is kept as it was, in its place.
 - **Written** on commit, only for values that differ from the default, with
-  `history.replaceState(history.state, "", url)`: no new history entry. Next.js documents that it
-  works with the native call [verified, Next.js 16.5.1 docs, linking and navigating].
+  `history.replaceState`: no new history entry. Next.js documents that it works with the native call
+  [verified, Next.js 16.5.1 docs, linking and navigating]. The state passed is `history.state` without
+  `__NA`: Next.js takes a state with that mark for its own call, does not learn the address, and its next
+  refresh writes the old one back [verified, `client/components/app-router.js` of 16.5.1].
+- **At most one write per 400 ms**, the last value always written: an arrow key held down commits about
+  30 times a second, and Safari throws after 100 calls in 30 seconds [unverified].
 - **Read** once after hydration and on `hashchange`; each value goes through the same check as a
-  control's, or is ignored. A `hashchange` without our segments is a click on a heading link: the
+  control's, or is ignored, and a parameter the address leaves out goes to its default. After an edit of
+  the document's text, the values the reader has win over the address. A `hashchange` without our segments is a click on a heading link: the
   values stay, and the segments are written back.
 - **Headings**: a browser looks for an id equal to the whole fragment, so with our segments it finds
   none. After reading, the document scrolls to the element named by the first foreign segment, if
@@ -210,12 +233,28 @@ refused keys, the theme and the drawing of `echarts`.
   comes from the cache, and every picture is sealed as today.
 - `compare=baseline` adds, for each `line`, `bar` or `scatter` series that changed, a copy with the
   default data, 30% opacity and no interaction, on the live axes. Any other series type with
-  `compare` is an error box: a pie has no place for a ghost.
+  `compare` is an error box: a pie has no place for a ghost. The copy keeps the series' name, so the
+  colour and the legend entry are shared; a stack with one changed series is copied whole, as a stack
+  of its own.
 
 **Redraw.** ECharts runs on the page's thread, so starting a draw per move would freeze the slider.
 `LatestDraw` runs one draw at a time, keeps only the newest waiting request, drops a finished draw
-when a newer request exists, and after a draw of `d` ms waits `min(d, 250)` ms before the next. The
+when a newer request exists, and after every draw of `d` ms waits `min(d, 250)` ms before the next. The
 last picture stays until the next arrives.
+
+**Many charts** (T064): `DrawTurns` is one queue for the page. The pictures draw one at a time, in the
+order they asked, each with its rest, so ten charts that follow one slider do not hold the page for the
+sum of their draws.
+
+**What one chart may cost** (T064, [block-format](../../docs/reference/block-format.md#what-one-chart-may-cost)).
+The security review found options of a few characters that kept ECharts busy without an end, in `echarts`
+since S3b and, through a value in the address, in `chart`. Each option now has one budget: every value,
+label, tick and component counts, and what cannot be counted is refused. One budget and not a cap for
+each thing, because a cap for each lets an option use all of them at once. A second, independent review
+then broke the first version of this budget in 18 ways
+([what it found](../../docs/reference/render-cost.md#what-one-chart-may-cost)); each is now a rule with a
+test. A list of rules has no proof that it is complete. A worker with a time limit would bound every case;
+it stays in [tech-debt](../../docs/tech-debt.md), as the user chose structural caps for S3b.
 
 ## R10. Showing numbers (FR-013, FR-017)
 
@@ -235,8 +274,12 @@ starts with `[` is JSON. JSON is an array of flat objects. CSV is RFC 4180 with 
 about 60 lines of our own: a parser package would be a new dependency for quotes and commas. A CSV
 cell that reads as a number is one; `true` and `false` are booleans; an empty cell is empty.
 
+Settled while building it: a number is one only as JSON writes numbers, so `007`, `1.`, `+1` and `1e999`
+stay text; a quoted cell is always text; spaces and tabs around a cell without quotes are dropped, and
+so are blank lines at the end. In JSON, a name that one row leaves out is an empty cell.
+
 An array from `col` remembers its column and rows, so a failed sum can say `column "revenue", row 3
-is "n/a", not a number`.
+is "n/a", not a number`. A block holds at most `MAX_DATA_CELLS` cells (R3).
 
 ## R12. Dependencies
 

@@ -5,14 +5,16 @@ interactive and executable blocks (charts, sliders, Python and C cells,
 step-by-step players). One engine for documents and for chat, on Next.js (RSC)
 and Electron. Docs map: `docs/index.md`.
 
-**Status (2026-12-11): S1, S2, S3a and S3b are built. `@playmd/core` turns markdown into a
+**Status (2026-12-22): S1, S2, S3a, S3b and S4 are built. `@playmd/core` turns markdown into a
 filtered hast tree, and `@playmd/react` renders it with react-markdown's props;
 react-markdown's suite passes. With `isStreaming`, a growing text renders block
 by block; a plugin with `syntax` switches on `:::` divs, `[x]{.y}` spans and
 `==x==`. Plugins add block kinds: math (KaTeX), code (Shiki), columns, ink and the
 diagrams (D2, Graphviz, ECharts, Mermaid) are built, drawn through a server or
 browser host and sealed before React sees them; `@playmd/next` draws on the
-server under Server Components, and `apps/docs` renders every block** (`docs/product/roadmap.md`, `docs/reference/react-markdown-parity.md`). The rest of `ARCHITECTURE.md` and
+server under Server Components. `@playmd/plugin-params` adds sliders and other
+controls, formulas, metrics, tables and charts that follow them, and keeps the
+reader's values in the URL hash. `apps/docs` renders every block** (`docs/product/roadmap.md`, `docs/reference/react-markdown-parity.md`). The rest of `ARCHITECTURE.md` and
 `docs/reference/` describes the intended shape, not shipped code.
 
 | Before you... | Read |
@@ -37,7 +39,7 @@ its helper packages and `mdast-util-directive`; for S3a `css-tree`,
 plugin-columns, and `playwright-core` for the browser suite; for S3b
 `@d2lang/d2`, `@viz-js/viz`, `echarts` and `mermaid` in their plugins,
 `server-only` in `@playmd/next`, and `next` for `apps/docs` (the lockfile pins
-them). The rest arrive with the slice that first needs them,
+them); S4 added no third-party package. The rest arrive with the slice that first needs them,
 each after the supply-chain checks in `.claude/rules/common/security.md`.
 
 ## Rules that hold in every slice

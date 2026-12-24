@@ -1,8 +1,8 @@
 # playmd
 
-**Status:** planned
+**Status:** in progress (S1 to S4 built)
 **Owner:** Liam
-**Last updated:** 2026-12-08
+**Last updated:** 2026-12-22
 
 ## Problem
 
@@ -123,9 +123,9 @@ Each could change the approach. Owner for all: Liam.
    [ADR 0007](../decisions/0007-pandoc-attribute-syntax-for-containers-spans-highlight.md)
    chose that syntax anyway. Whether the extension is feasible is S0
    question 10.
-6. **Is `{{expr}}` in prose live everywhere,** or only in a document that
-   declares a `params` block? Proposed: only with `params`, so `{{` in
-   ordinary text stays literal ([block-format](../reference/block-format.md)).
+6. **Is `{{expr}}` in prose live everywhere?** Closed by S4 (2026-12-22): only in
+   a document whose `params` declare a parameter, so `{{` in ordinary text stays
+   literal ([block-format](../reference/block-format.md#in-prose)).
 7. **Names to secure** before S1 publishes anything: npm org `playmd`, GitHub
    repo `timezlab/playmd`. The GitHub user `playmd` already exists (0 public
    repos), which does not block a repo under `timezlab`.
