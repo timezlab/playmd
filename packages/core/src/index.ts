@@ -1,8 +1,9 @@
 // The public surface of @playmd/core (specs/001-core-react-parity/contracts/public-api.md, as
-// extended by specs 002 and 003).
+// extended by specs 002 to 005).
 export { createFile, normalizeLineEndings } from "./create-file.js";
 export { createProcessor } from "./create-processor.js";
 export { filterTree } from "./filter-tree.js";
+export { canonicalJson } from "./hash.js";
 export {
 	createBrowserHost,
 	createServerHost,
@@ -15,6 +16,7 @@ export { isSyntaxOn } from "./plugins.js";
 export { repairBlock } from "./repair-block.js";
 export {
 	type BlockData,
+	type BoundData,
 	drawAndSeal,
 	fallbackElement,
 	invalidContent,
@@ -51,7 +53,12 @@ export type {
 	BlockInput,
 	BlockKind,
 	BlockMatch,
+	BoundBlockKind,
+	BoundBody,
+	BoundContent,
 	CoreOptions,
+	DocumentBinder,
+	DocumentBinding,
 	DrawContext,
 	DrawnBlockKind,
 	InvalidSource,

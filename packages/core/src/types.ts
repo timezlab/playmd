@@ -29,6 +29,7 @@ import type { Element, ElementContent, Parents, Root } from "hast";
 import type { Options as RemarkRehypeOptions } from "remark-rehype";
 import type { Data, PluggableList } from "unified";
 import type { RenderHost } from "./host/create-host.js";
+import type { ReadyBlock, ResolvedBlock } from "./resolve/resolve-blocks.js";
 import type { EngineTheme } from "./theme.js";
 
 /** Decide whether to keep an element; runs after `allowedElements` / `disallowedElements`. */
@@ -162,21 +163,76 @@ export interface DrawnBlockKind<Spec = unknown> extends BlockKindBase<Spec> {
 	 * means the engine failed: the block shows its fallback.
 	 */
 	draw(spec: Spec, context: DrawContext): Promise<Poster | InvalidSource>;
+	/**
+	 * Set on a kind whose body may hold formulas (spec 005 research R5). `parse` then gives plain
+	 * JSON, the binder replaces its formulas, and `bind` checks the values and makes the spec
+	 * `draw` receives.
+	 */
+	bind?(body: BoundBody): ParseResult<unknown>;
 	readonly layout?: undefined;
+	readonly bound?: undefined;
 }
 
 /** A kind laid out in stage 4, synchronously, from hast core already made. */
 export interface LayoutBlockKind<Spec = unknown> extends BlockKindBase<Spec> {
 	layout(spec: Spec, children: ElementContent[], context: LayoutContext): Element;
 	readonly draw?: undefined;
+	readonly bind?: undefined;
+	readonly bound?: undefined;
+}
+
+/** A kind whose content comes from the binder in stage 4b. Its plugin must have a `binder`. */
+export interface BoundBlockKind<Spec = unknown> extends BlockKindBase<Spec> {
+	readonly bound: true;
+	/** Never set beside `bound`: `resolvePlugins` throws. Typed so that a copy of a kind still fits. */
+	readonly draw?: DrawnBlockKind["draw"] | undefined;
+	readonly layout?: LayoutBlockKind["layout"] | undefined;
+	readonly bind?: undefined;
+}
+
+/** The body of a drawn block after its formulas were evaluated. */
+export interface BoundBody {
+	/** The spec of `parse` with every formula replaced by its value. */
+	readonly value: unknown;
+	/** The block has `compare=baseline`. */
+	readonly compare: boolean;
+	/** `value` with every parameter at its default; absent when nothing differs. */
+	readonly baseline?: unknown;
+}
+
+/** What one bound block shows (data-model.md "Stage 4b: bind"). */
+export type BoundContent =
+	| { readonly state: "content"; readonly children: ElementContent[] }
+	| { readonly state: "body"; readonly body: BoundBody }
+	| { readonly state: "error"; readonly reason: string; readonly line?: number | undefined }
+	/** The block's own text, as if the plugin were not there. */
+	| { readonly state: "literal" };
+
+export interface DocumentBinding {
+	/** What each bound block shows with every parameter at its default. */
+	readonly blocks: ReadonlyMap<ReadyBlock, BoundContent>;
+	/** Plain JSON for the browser; absent when the document declares no parameter. */
+	readonly document?: unknown;
+}
+
+/** Evaluates a document's bound blocks. Pure and synchronous; a throw makes each an error box. */
+export interface DocumentBinder {
+	/**
+	 * `blocks` holds every matched block in document order, failed ones too. A block's index in it
+	 * is its id for the rest of the pipeline (`BoundData.id`).
+	 */
+	bind(blocks: readonly ResolvedBlock[]): DocumentBinding;
 }
 
 /**
  * One kind of block a plugin adds (ADR 0002, ADR 0008 rule 2, data-model.md BlockKind). It has
- * exactly one of `draw` and `layout`; `resolvePlugins` checks this at setup. The methods are
- * declared as methods, so a kind with its own `Spec` is still a `BlockKind<unknown>`.
+ * exactly one of `draw`, `layout` and `bound`; `resolvePlugins` checks this at setup. The methods
+ * are declared as methods, so a kind with its own `Spec` is still a `BlockKind<unknown>`.
  */
-export type BlockKind<Spec = unknown> = DrawnBlockKind<Spec> | LayoutBlockKind<Spec>;
+export type BlockKind<Spec = unknown> =
+	| DrawnBlockKind<Spec>
+	| LayoutBlockKind<Spec>
+	| BoundBlockKind<Spec>;
 
 type MarkdownExtensionList = NonNullable<Data["micromarkExtensions"]>;
 type FromMarkdownExtensionList = NonNullable<Data["fromMarkdownExtensions"]>;
@@ -198,4 +254,6 @@ export interface Plugin {
 	/** Switch on fenced divs (`:::`), bracketed spans (`[x]{.y}`) and `==x==` (ADR 0007). */
 	readonly syntax?: boolean | undefined;
 	readonly markdown?: MarkdownExtension | undefined;
+	/** Evaluates the document's bound blocks. At most one plugin in `plugins` has it. */
+	readonly binder?: DocumentBinder | undefined;
 }

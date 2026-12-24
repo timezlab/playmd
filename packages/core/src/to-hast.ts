@@ -5,6 +5,7 @@ import { createFile } from "./create-file.js";
 import { createProcessor } from "./create-processor.js";
 import { filterTree } from "./filter-tree.js";
 import { isSyntaxOn, resolvePlugins } from "./plugins.js";
+import { bindDocument } from "./resolve/bind-document.js";
 import { drawBlocks, resolveBlocks } from "./resolve/resolve-blocks.js";
 import { scanLines } from "./split/line-scanner.js";
 import { MAX_CONTAINER_DEPTH } from "./split/split-blocks.js";
@@ -13,7 +14,7 @@ import type { CoreOptions } from "./types.js";
 
 /**
  * Markdown to a filtered hast tree, with synchronous plugins only. Matched blocks are resolved
- * (stage 4) but not drawn: a `host` is ignored here.
+ * and bound (stages 4 and 4b) but not drawn: a `host` is ignored here.
  */
 export function toHastSync(options: Readonly<CoreOptions>): Root {
 	const file = createFile(options);
@@ -29,7 +30,7 @@ export function toHastSync(options: Readonly<CoreOptions>): Root {
 		});
 		tree = joinTrees(parts, trees);
 	}
-	return filterTree(resolveBlocks(tree, resolvePlugins(options), options), options);
+	return filterTree(resolveTree(tree, options), options);
 }
 
 /**
@@ -52,9 +53,8 @@ export async function toHast(options: Readonly<CoreOptions>): Promise<Root> {
 		);
 		tree = joinTrees(parts, trees);
 	}
-	const resolved = resolvePlugins(options);
-	resolveBlocks(tree, resolved, options);
-	if (options.host) await drawBlocks(tree, resolved, options.host, options);
+	resolveTree(tree, options);
+	if (options.host) await drawBlocks(tree, resolvePlugins(options), options.host, options);
 	return filterTree(tree, options);
 }
 
@@ -132,9 +132,11 @@ function joinTrees(parts: readonly Part[], trees: readonly Root[]): Root {
 }
 
 /**
- * Stage 4 on a tree a caller made with `createProcessor` (as `MarkdownHooks` does): resolve
- * every matched block, as `toHast` and `toHastSync` do before filtering.
+ * Stages 4 and 4b on a tree a caller made with `createProcessor` (as `MarkdownHooks` does):
+ * resolve every matched block and bind the document, as `toHast` and `toHastSync` do before
+ * filtering. A second call on one tree changes nothing.
  */
 export function resolveTree(tree: Root, options: Readonly<CoreOptions>): Root {
-	return resolveBlocks(tree, resolvePlugins(options), options);
+	const resolved = resolvePlugins(options);
+	return bindDocument(resolveBlocks(tree, resolved, options), resolved, options);
 }

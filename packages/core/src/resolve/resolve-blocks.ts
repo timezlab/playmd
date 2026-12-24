@@ -8,7 +8,7 @@ import type { SealResult } from "../seal/seal.js";
 import { sealLazily } from "../seal/seal-lazily.js";
 import type { SealedTree } from "../seal/sealed.js";
 import { defaultLightTheme, type EngineTheme, themeId } from "../theme.js";
-import type { BlockInput, BlockKind, CoreOptions } from "../types.js";
+import type { BlockInput, BlockKind, CoreOptions, ParseResult } from "../types.js";
 import type { MatchData } from "./block-handlers.js";
 
 /** What stage 4 makes of a matched block (data-model.md ResolvedBlock). */
@@ -41,6 +41,10 @@ export interface ReadyBlock {
 	readonly state: "ready";
 	readonly kind: string;
 	readonly spec: unknown;
+	/**
+	 * What the picture depends on: the cache key and the scope are made from it. The body as
+	 * written, or for a bound block its evaluated spec as JSON; `input.source` is always the text.
+	 */
 	readonly source: string;
 	/** The attributes with sorted keys, part of the cache key. */
 	readonly attributesKey: string;
@@ -48,6 +52,16 @@ export interface ReadyBlock {
 	readonly position: number;
 	readonly display: "block" | "inline";
 	readonly input: BlockInput;
+	/** Its kind has `bind`: `spec` is plain JSON that may hold formulas, for the binder. */
+	readonly bindable?: true | undefined;
+}
+
+/** What stage 4b adds to a block whose content the binder gave (spec 005 data-model.md). */
+export interface BoundData {
+	/** The block's index among the document's blocks, as `DocumentBinder.bind` got them. */
+	readonly id: number;
+	/** For a drawn kind: the block without its evaluated body, which a redraw fills in. */
+	readonly drawn?: Omit<ReadyBlock, "spec" | "source"> | undefined;
 }
 
 /** What a `playmd-block` or `playmd-inline` element carries for stage 7. */
@@ -55,11 +69,18 @@ export interface BlockData {
 	readonly block: ResolvedBlock;
 	/** The sealed picture, when a host drew the block. */
 	readonly poster?: SealedTree | undefined;
+	readonly bound?: BoundData | undefined;
 }
 
+// Both declarations stay in this file: the package's types export it, so a consumer of dist/ sees them.
 declare module "hast" {
 	interface ElementData {
 		playmdBlock?: BlockData | undefined;
+	}
+
+	interface RootData {
+		/** The binder's JSON for the browser: the document has parameters (spec 005). */
+		playmdDocument?: unknown;
 	}
 }
 
@@ -76,9 +97,8 @@ export function resolveBlocks(
 	options: Readonly<CoreOptions>,
 ): Root {
 	if (resolved.kinds.length === 0) return tree;
-	const byName = new Map(resolved.kinds.map((entry) => [entry.kind.name, entry]));
 	const theme = options.theme ?? options.host?.theme ?? defaultLightTheme;
-	walk(tree, (element) => resolveElement(element, byName, theme, options));
+	walk(tree, (element) => resolveElement(element, resolved.byName, theme, options));
 	return tree;
 }
 
@@ -132,7 +152,7 @@ function resolveDrawn(
 	if (max !== undefined && input.source.length > max) {
 		return { state: "fallback", ...base, note: tooLarge };
 	}
-	const parsed = safeParse(kind, input);
+	const parsed = readSafely(() => kind.parse(input));
 	if (!parsed.ok) {
 		return {
 			state: "error",
@@ -148,15 +168,14 @@ function resolveDrawn(
 		attributesKey: canonicalJson(input.attributes),
 		position,
 		input,
+		...(kind.bind ? { bindable: true } : {}),
 	};
 }
 
-function safeParse(
-	kind: BlockKind,
-	input: BlockInput,
-): { ok: true; spec: unknown } | { ok: false; reason: string; line?: number | undefined } {
+/** The answer of a kind's `parse` or `bind`; a throw becomes an error block (FR-007). */
+export function readSafely(read: () => ParseResult<unknown>): ParseResult<unknown> {
 	try {
-		return kind.parse(input);
+		return read();
 	} catch (error) {
 		return { ok: false, reason: `the plugin failed to read this block: ${messageOf(error)}` };
 	}
@@ -170,7 +189,7 @@ function layoutElement(
 	options: Readonly<CoreOptions>,
 ): Element {
 	if (typeof kind.layout !== "function") return element;
-	const parsed = safeParse(kind, input);
+	const parsed = readSafely(() => kind.parse(input));
 	if (!parsed.ok) {
 		// While text arrives, a half-written attribute is not an error yet (FR-005).
 		if (options.incomplete === true) return element;
@@ -234,7 +253,7 @@ export function presentation(
 	input: BlockInput,
 ): ElementContent[] {
 	const inline = block.display === "inline";
-	const source = sourceElement(block.source, inline);
+	const source = sourceElement(input.source, inline);
 	switch (block.state) {
 		case "pending":
 			return [
@@ -263,8 +282,8 @@ export function presentation(
 		case "ready":
 			return [
 				inline
-					? el("code", { className: ["playmd-drawing"] }, [text(block.source)])
-					: el("pre", { className: ["playmd-drawing"] }, [el("code", {}, [text(block.source)])]),
+					? el("code", { className: ["playmd-drawing"] }, [text(input.source)])
+					: el("pre", { className: ["playmd-drawing"] }, [el("code", {}, [text(input.source)])]),
 			];
 		default:
 			return [source];
@@ -300,13 +319,15 @@ export async function drawBlocks(
 	host: RenderHost,
 	options: Readonly<CoreOptions>,
 ): Promise<Root> {
-	const byName = new Map(resolved.kinds.map((entry) => [entry.kind.name, entry]));
 	const theme = options.theme ?? host.theme;
 	const jobs: Promise<void>[] = [];
 	walk(tree, (element) => {
-		const block = element.data?.playmdBlock?.block;
-		const entry = block ? byName.get(block.kind) : undefined;
+		const data = element.data?.playmdBlock;
+		const block = data?.block;
+		const entry = block ? resolved.byName.get(block.kind) : undefined;
 		if (block?.state !== "ready" || !entry) return element;
+		// Stage 4b gave a bound kind its content: there is nothing to draw.
+		if (data?.bound && !data.bound.drawn) return element;
 		if (!drawsOn(entry.kind, host.side)) {
 			// The other side draws it (Mermaid draws only in a browser): the block stays ready, so
 			// stage 7 hands it to the browser's block component, and until then the page shows
@@ -335,17 +356,33 @@ async function drawOne(
 ): Promise<void> {
 	const sealed = await drawAndSeal(host, kind, block, theme);
 	if (!sealed.ok && sealed.invalid) {
-		const error = invalidBlock(block, sealed.reason, sealed.invalid.line);
-		element.data = elementData({ ...element.data, playmdBlock: { block: error } });
-		element.children = presentation(kind, error, block.input);
+		setBlock(element, kind, errorBlock(block, sealed.reason, sealed.invalid.line), block.input);
 		return;
 	}
 	if (!sealed.ok) {
 		setFallback(element, kind, block, undefined);
 		return;
 	}
-	element.data = elementData({ ...element.data, playmdBlock: { block, poster: sealed.tree } });
+	element.data = elementData({
+		...element.data,
+		playmdBlock: { ...element.data?.playmdBlock, block, poster: sealed.tree },
+	});
 	element.children = [...sealed.tree.children] as ElementContent[];
+}
+
+/** Gives an element another state, and what that state shows; stage 4b's part is kept. */
+export function setBlock(
+	element: Element,
+	kind: BlockKind,
+	block: ResolvedBlock,
+	input: BlockInput,
+	bound: BoundData | undefined = element.data?.playmdBlock?.bound,
+): void {
+	element.data = elementData({
+		...element.data,
+		playmdBlock: { block, ...(bound ? { bound } : {}) },
+	});
+	element.children = presentation(kind, block, input);
 }
 
 /**
@@ -367,12 +404,19 @@ export async function drawAndSeal(
 	});
 }
 
-/** The error block for a ready block whose draw found its text wrong (spec 004 research R2). */
-function invalidBlock(block: ReadyBlock, reason: string, line: number | undefined): ResolvedBlock {
+/**
+ * The error block for a ready block whose binder or draw found its text wrong (spec 004 research
+ * R2, spec 005 data-model.md).
+ */
+export function errorBlock(
+	block: ReadyBlock,
+	reason: string,
+	line: number | undefined,
+): ResolvedBlock {
 	return {
 		state: "error",
 		kind: block.kind,
-		source: block.source,
+		source: block.input.source,
 		display: block.display,
 		line: documentLine(block.input, line),
 		reason,
@@ -388,10 +432,10 @@ export function invalidContent(
 	block: ReadyBlock,
 	invalid: { readonly reason: string; readonly line?: number | undefined },
 ): ElementContent[] {
-	return presentation(kind, invalidBlock(block, invalid.reason, invalid.line), block.input);
+	return presentation(kind, errorBlock(block, invalid.reason, invalid.line), block.input);
 }
 
-function setFallback(
+export function setFallback(
 	element: Element,
 	kind: BlockKind,
 	block: ReadyBlock,
@@ -400,12 +444,11 @@ function setFallback(
 	const fallback: ResolvedBlock = {
 		state: "fallback",
 		kind: block.kind,
-		source: block.source,
+		source: block.input.source,
 		display: block.display,
 		note,
 	};
-	element.data = elementData({ ...element.data, playmdBlock: { block: fallback } });
-	element.children = presentation(kind, fallback, block.input);
+	setBlock(element, kind, fallback, block.input);
 }
 
 function el(
@@ -430,6 +473,6 @@ function documentLine(input: BlockInput, bodyLine: number | undefined): number {
 	return input.line + bodyLine - (input.display === "block" ? 0 : 1);
 }
 
-function messageOf(error: unknown): string {
+export function messageOf(error: unknown): string {
 	return error instanceof Error ? error.message : String(error);
 }

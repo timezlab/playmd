@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { type BlockKind, isSyntaxOn, type Plugin, toHastSync } from "../src/index.js";
+import {
+	type BlockKind,
+	type DocumentBinder,
+	isSyntaxOn,
+	type Plugin,
+	toHastSync,
+} from "../src/index.js";
 
 // FR-003 and data-model.md Plugin.name, BlockKind.name, BlockKind.match, BlockKind.draw and
 // BlockKind.layout: what a consumer gets wrong at setup is thrown, naming both sides.
@@ -113,5 +119,56 @@ describe("plugin setup checks", () => {
 		expect(() => isSyntaxOn({ plugins: [remarkPlugin as unknown as Plugin] })).toThrow(
 			"pass remark plugins in `remarkPlugins`",
 		);
+	});
+});
+
+// Spec 005 (contracts/public-api.md, @playmd/core): bound kinds and the binder.
+describe("bound kinds at setup", () => {
+	const binder: DocumentBinder = { bind: () => ({ blocks: new Map() }) };
+	const bound: BlockKind = {
+		name: "metric",
+		match: { fence: ["metric"] },
+		parse: (input) => ({ ok: true, spec: input.source }),
+		bound: true,
+	};
+
+	it("accepts a bound kind beside its binder, and a drawn kind with bind and no binder", () => {
+		const chart = { ...drawn("chart", { fence: ["chart"] }), bind: () => ({ ok: true, spec: 0 }) };
+		expect(() =>
+			isSyntaxOn({
+				plugins: [{ ...plugin("params", bound), binder }, plugin("echarts", chart as BlockKind)],
+			}),
+		).not.toThrow();
+		expect(() => isSyntaxOn({ plugins: [plugin("echarts", chart as BlockKind)] })).not.toThrow();
+	});
+
+	it.each([
+		["draw", { draw: async () => ({ format: "svg", text: "" }) }],
+		[
+			"layout",
+			{ layout: () => ({ type: "element", tagName: "div", properties: {}, children: [] }) },
+		],
+	] as const)("throws on a kind with both bound and %s", (_what, extra) => {
+		const kind = { ...bound, ...extra } as unknown as BlockKind;
+		expect(() => isSyntaxOn({ plugins: [{ ...plugin("p", kind), binder }] })).toThrow(
+			'block kind "metric" of plugin "p" needs exactly one of `draw` and `layout`, or `bound: true`',
+		);
+	});
+
+	it("throws on a bound kind whose plugin has no binder, also when another plugin has one", () => {
+		expect(() =>
+			isSyntaxOn({ plugins: [{ ...plugin("other"), binder }, plugin("p", bound)] }),
+		).toThrow('block kind "metric" is bound, but plugin "p" has no `binder`');
+	});
+
+	it("throws on two binders", () => {
+		expect(() =>
+			isSyntaxOn({
+				plugins: [
+					{ ...plugin("a"), binder },
+					{ ...plugin("b"), binder },
+				],
+			}),
+		).toThrow('the binder is claimed by plugins "a" and "b"');
 	});
 });

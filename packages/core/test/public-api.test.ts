@@ -7,6 +7,7 @@ describe("@playmd/core public api", () => {
 	it("exports exactly these values", async () => {
 		expect(Object.keys(await import("../src/index.js")).sort()).toEqual([
 			"MAX_CONTAINER_DEPTH",
+			"canonicalJson",
 			"createBrowserHost",
 			"createFile",
 			"createProcessor",
